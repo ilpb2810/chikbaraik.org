@@ -283,24 +283,46 @@
           <div class="member-grid">
             <section class="member-panel" aria-labelledby="member-access-title">
               <span class="tag">Member access</span>
-              <h3 id="member-access-title">Sign in with a magic link</h3>
+              <h3 id="member-access-title">Join the community</h3>
               <p class="member-panel-copy">
-                Sign-in is for invited members. Enter your email and we'll send
-                you a secure link.
+                Apply with your details. Verify your email, then wait for an
+                administrator to approve your membership before uploading.
               </p>
-              <form class="member-form" id="member-login-form">
-                <label for="member-email">Email address</label>
+              <form class="member-form" id="membership-form">
+                <div class="member-profile-fields">
+                  <label for="membership-full-name">Full name</label>
+                  <input id="membership-full-name" name="full_name" autocomplete="name" required>
+                  <label for="membership-phone">Phone number</label>
+                  <input id="membership-phone" name="phone" type="tel" autocomplete="tel" required>
+                  <label for="membership-village">Village / town</label>
+                  <input id="membership-village" name="village" autocomplete="address-level3" required>
+                  <label for="membership-district">District</label>
+                  <input id="membership-district" name="district" autocomplete="address-level2" required>
+                  <label for="membership-state">State</label>
+                  <input id="membership-state" name="state" autocomplete="address-level1" required>
+                  <label for="membership-note">Note <span>(optional)</span></label>
+                  <textarea id="membership-note" name="membership_note" rows="3" maxlength="500"></textarea>
+                </div>
+                <label for="membership-email">Email address</label>
+                <div class="member-input-row">
+                  <input id="membership-email" name="email" type="email" autocomplete="email" required>
+                  <button class="button button-primary" id="membership-submit" type="submit"><span id="membership-submit-label">Apply by email</span> <span aria-hidden="true">→</span></button>
+                </div>
+              </form>
+              <form class="member-form member-login-form" id="member-login-form">
+                <label for="member-email">Already a member? Sign in with your email</label>
                 <div class="member-input-row">
                   <input id="member-email" name="email" type="email" autocomplete="email" required>
-                  <button class="button button-primary" type="submit">Send magic link <span aria-hidden="true">→</span></button>
+                  <button class="button button-outline" type="submit">Send login link <span aria-hidden="true">→</span></button>
                 </div>
               </form>
               <div class="member-session" id="member-session" hidden>
                 <p>Signed in as <strong id="member-email-address"></strong></p>
+                <p class="member-feedback" id="membership-status" role="status" aria-live="polite"></p>
                 <button class="button button-outline" id="member-sign-out" type="button">Sign out</button>
               </div>
               <p class="member-feedback" id="member-auth-message" role="status" aria-live="polite">
-                Only existing member accounts can sign in.
+                Email links verify your address. Membership approval is required before uploading photos.
               </p>
             </section>
 
@@ -308,7 +330,7 @@
               <span class="tag">Community photos</span>
               <h3 id="community-photos-title">A shared photo album</h3>
               <p class="member-panel-copy">
-                Photos are visible to everyone. Invited members can add JPEG,
+                Photos are visible to everyone. Approved members can add JPEG,
                 PNG or WebP images up to 10 MB.
               </p>
               <form class="photo-upload-form" id="photo-upload-form" hidden>
@@ -322,6 +344,14 @@
               <div class="photo-gallery" id="photo-gallery" aria-live="polite"></div>
             </section>
           </div>
+          <section class="admin-panel" id="membership-admin-panel" aria-labelledby="membership-admin-title" hidden>
+            <span class="tag">Administrator</span>
+            <h3 id="membership-admin-title">Membership applications</h3>
+            <p class="member-feedback" id="membership-admin-message" role="status" aria-live="polite">
+              Applications are visible only to approved administrators.
+            </p>
+            <ul class="membership-applications" id="membership-applications"></ul>
+          </section>
         </div>
       </section>
 
@@ -336,8 +366,11 @@
               Have a story to share, a question for the association or an idea
               for the community? We'd love to hear from you.
             </p>
-            <p class="contact-note">Official email, phone and social links can be added here.</p>
-            <span class="button button-light contact-placeholder">Contact details coming soon</span>
+            <p class="contact-note">Association contact details</p>
+            <p class="contact-status" id="contact-status" role="status" aria-live="polite">
+              Loading contact details…
+            </p>
+            <ul class="contact-details" id="contact-details" aria-label="Association contact details"></ul>
           </div>
           <span class="contact-decoration" aria-hidden="true">✳</span>
         </div>

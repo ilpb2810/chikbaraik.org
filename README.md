@@ -56,7 +56,9 @@ chikbaraik.org/
 ├── supabase/
 │   └── migrations/
 │       ├── 20261227064153_create_todos_connection_check.sql
-│       └── 20261227065004_create_community_photos_bucket.sql
+│       ├── 20261227065004_create_community_photos_bucket.sql
+│       ├── 20261227070000_create_site_contact.sql
+│       └── 20261227071000_add_membership_approval.sql
 └── README.md
 ```
 
@@ -73,13 +75,46 @@ connection check when they are no longer needed.
 
 The photo gallery uses a public `community-photos` bucket: anyone can view its
 images, and only signed-in users can upload JPEG, PNG or WebP files up to 10 MB.
-Uploads are restricted to paths beginning with the uploader's user ID. The
-magic-link form is invite-only; add member accounts in Supabase Auth before
-they sign in. Add the site's local and production origins to Supabase Auth's
-redirect URL allow list so email links return to the site. For local preview,
-allow `http://127.0.0.1:8080/**` in [Supabase Auth URL Configuration](https://supabase.com/dashboard/project/rodmeajkvmzqgklatmwv/auth/url-configuration).
+Uploads are restricted to approved members and paths beginning with the
+uploader's user ID.
+
+## Membership applications
+
+Members can apply with their name, email, phone, village/town, district, state
+and an optional note. Supabase emails a verification link; after verification,
+the application is saved as `pending`. Pending and rejected accounts cannot
+upload. An administrator can approve or reject applications in the site's
+Membership applications panel. Members then sign in using the same email
+magic-link flow.
+
+The first administrator must sign up and verify their email, then be added to
+`public.membership_admins` once through the Supabase SQL Editor. Replace the
+email below with the administrator's account email:
+
+```sql
+insert into public.membership_admins (user_id)
+select id
+from auth.users
+where lower(email) = lower('admin@example.org')
+on conflict do nothing;
+```
+
+Only a project administrator can bootstrap other site administrators. The
+site's admin panel and approval actions are also protected by database RLS.
+Add local and production origins to Supabase Auth's redirect URL allow list so
+email links return to the site. For local preview, allow
+`http://127.0.0.1:8080/**` in [Supabase Auth URL Configuration](https://supabase.com/dashboard/project/rodmeajkvmzqgklatmwv/auth/url-configuration).
+
+For production email delivery to community members, configure a trusted SMTP
+provider in Supabase Auth. Enable Auth CAPTCHA/rate limiting before opening
+self-registration broadly.
 
 An Edge Function is not included yet; its purpose is still to be defined.
+
+Association contact details are fetched from the public, read-only
+`public.site_contact` table. The site displays only populated values. Manage
+the singleton row through the Supabase Dashboard Table Editor using an
+authorized project account.
 
 ## Customize content
 
@@ -95,6 +130,13 @@ The site currently includes placeholders for:
 - Upcoming event details
 
 Replace placeholders with verified community information before publishing.
+
+Public contact details are fetched from the single-row `public.site_contact`
+table. It contains optional email, phone, WhatsApp URL, address, website,
+Facebook and Instagram fields. The public site can read but cannot edit this
+table; maintain its row through the Supabase Dashboard with an authorized
+project account. Until contact values are added, the site displays a status
+message instead of fabricated details.
 
 ## Accessibility
 
