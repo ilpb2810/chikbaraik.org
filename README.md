@@ -104,6 +104,7 @@ site's admin panel and approval actions are also protected by database RLS.
 Add local and production origins to Supabase Auth's redirect URL allow list so
 email links return to the site. For local preview, allow
 `http://127.0.0.1:8080/**` in [Supabase Auth URL Configuration](https://supabase.com/dashboard/project/rodmeajkvmzqgklatmwv/auth/url-configuration).
+For GitHub Pages, also allow `https://ilpb2810.github.io/chikbaraik.org/**`.
 
 For production email delivery to community members, configure a trusted SMTP
 provider in Supabase Auth. Enable Auth CAPTCHA/rate limiting before opening

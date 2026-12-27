@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=membership-form-2">
+    <link rel="stylesheet" href="styles.css?v=membership-feedback-3">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -321,21 +321,20 @@
                   <button class="button button-primary" id="membership-submit" type="submit"><span id="membership-submit-label">Apply by email</span> <span aria-hidden="true">→</span></button>
                 </div>
               </form>
+              <p class="member-feedback member-feedback-notice" id="member-auth-message" role="status" aria-live="polite" hidden></p>
               <form class="member-form member-login-form" id="member-login-form">
                 <label for="member-email">Already a member? Sign in with your email</label>
                 <div class="member-input-row">
                   <input id="member-email" name="email" type="email" autocomplete="email" required>
-                  <button class="button button-outline" type="submit">Send login link <span aria-hidden="true">→</span></button>
+                  <button class="button button-outline" id="member-login-submit" type="submit"><span id="member-login-submit-label">Send login link</span> <span aria-hidden="true">→</span></button>
                 </div>
               </form>
+              <p class="member-feedback member-feedback-notice" id="member-login-message" role="status" aria-live="polite" hidden></p>
               <div class="member-session" id="member-session" hidden>
                 <p>Signed in as <strong id="member-email-address"></strong></p>
                 <p class="member-feedback" id="membership-status" role="status" aria-live="polite"></p>
                 <button class="button button-outline" id="member-sign-out" type="button">Sign out</button>
               </div>
-              <p class="member-feedback" id="member-auth-message" role="status" aria-live="polite">
-                Email links verify your address. Membership approval is required before uploading photos.
-              </p>
             </section>
 
             <section class="member-panel" aria-labelledby="community-photos-title">

@@ -246,6 +246,11 @@ h2 em {
   transform: translateY(-2px);
 }
 
+.button:disabled {
+  cursor: wait;
+  opacity: .72;
+}
+
 .button-primary {
   color: white;
   background: var(--green);
@@ -1385,6 +1390,29 @@ h2 {
   color: var(--ink-soft);
   font-size: 11px;
   overflow-wrap: anywhere;
+}
+
+.member-feedback-notice:not([hidden]) {
+  padding: 12px 14px;
+  border-left: 3px solid var(--green);
+  color: var(--ink);
+  background: #e8eee3;
+  font-size: 12px;
+}
+
+.member-feedback-notice[data-state="success"] {
+  border-color: #527a53;
+  background: #e8eee3;
+}
+
+.member-feedback-notice[data-state="error"] {
+  border-color: var(--orange);
+  background: #f4e9df;
+}
+
+.member-feedback-notice[data-state="info"] {
+  border-color: var(--yellow);
+  background: #f4f0e3;
 }
 
 .member-session p {

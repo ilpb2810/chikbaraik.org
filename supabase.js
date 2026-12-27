@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = "https://rodmeajkvmzqgklatmwv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_716iRxDLs4XjMEhcmmZL0Q_4E0lU5iP";
+const EMAIL_REDIRECT_URL = new URL("./", window.location.href).href;
 const PHOTO_BUCKET = "community-photos";
 const PHOTO_LIMIT_BYTES = 10 * 1024 * 1024;
 const PHOTO_EXTENSIONS = new Map([
@@ -21,7 +22,10 @@ const membershipSubmitLabel = document.querySelector("#membership-submit-label")
 const membershipFields = ["full_name", "phone", "village", "district", "state", "membership_note"];
 const loginForm = document.querySelector("#member-login-form");
 const loginEmail = document.querySelector("#member-email");
+const loginSubmit = document.querySelector("#member-login-submit");
+const loginSubmitLabel = document.querySelector("#member-login-submit-label");
 const authMessage = document.querySelector("#member-auth-message");
+const loginMessage = document.querySelector("#member-login-message");
 const memberSession = document.querySelector("#member-session");
 const memberEmail = document.querySelector("#member-email-address");
 const membershipStatus = document.querySelector("#membership-status");
@@ -40,6 +44,12 @@ let currentProfile = null;
 let isAdmin = false;
 let membershipLoadId = 0;
 let membershipLoading = false;
+
+function setFeedback(element, text, state = "info") {
+  element.textContent = text;
+  element.dataset.state = state;
+  element.hidden = !text;
+}
 
 try {
   const { data, error } = await supabase
@@ -192,6 +202,30 @@ function renderMembershipState() {
   }
 }
 
+function showAuthCallbackError() {
+  const callbackParams = new URLSearchParams(window.location.hash.slice(1));
+  const errorCode = callbackParams.get("error_code");
+
+  if (!errorCode) {
+    return;
+  }
+
+  if (errorCode === "otp_expired") {
+    setFeedback(authMessage, "This email link has expired or was already used. Request a new link and open the newest email once.", "error");
+  } else {
+    const description = callbackParams.get("error_description");
+    setFeedback(
+      authMessage,
+      description
+        ? `Email sign-in failed: ${description}`
+        : `Email sign-in failed (${errorCode}). Request a new link and try again.`,
+      "error"
+    );
+  }
+
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+}
+
 function profileFromMetadata(user) {
   const metadata = user.user_metadata ?? {};
   return {
@@ -255,7 +289,7 @@ async function loadMembershipState(user) {
     return;
   }
 
-  authMessage.textContent = "Checking your membership…";
+  setFeedback(authMessage, "Checking your membership…", "info");
 
   try {
     let profile = await readMembershipProfile(user);
@@ -284,7 +318,7 @@ async function loadMembershipState(user) {
     isAdmin = Boolean(adminRecord);
     membershipLoading = false;
     renderMembershipState();
-    authMessage.textContent = "";
+    setFeedback(authMessage, "");
 
     if (isAdmin) {
       await loadMembershipApplications();
@@ -293,7 +327,7 @@ async function loadMembershipState(user) {
     if (loadId === membershipLoadId) {
       membershipLoading = false;
       renderMembershipState();
-      authMessage.textContent = `Membership status could not be loaded: ${error.message}`;
+      setFeedback(authMessage, `Membership status could not be loaded: ${error.message}`, "error");
       console.error("Membership status lookup failed:", error);
     }
   }
@@ -449,27 +483,36 @@ membershipForm.addEventListener("submit", async (event) => {
   );
 
   if (currentUser) {
-    authMessage.textContent = "Submitting your membership application…";
+    const submitButton = document.querySelector("#membership-submit");
+    submitButton.disabled = true;
+    membershipSubmitLabel.textContent = "Submitting…";
+    setFeedback(authMessage, "Submitting your membership application…", "info");
 
     try {
       currentProfile = await createMembershipProfile(currentUser, details);
       renderMembershipState();
-      authMessage.textContent = "Your application is submitted and awaiting administrator approval.";
+      setFeedback(authMessage, "Your application is submitted and awaiting administrator approval.", "success");
     } catch (error) {
-      authMessage.textContent = `Your application could not be submitted: ${error.message}`;
+      setFeedback(authMessage, `Your application could not be submitted: ${error.message}`, "error");
       console.error("Membership application submission failed:", error);
+    } finally {
+      submitButton.disabled = false;
     }
     return;
   }
 
-  authMessage.textContent = "Sending your email verification link…";
+  const submitButton = document.querySelector("#membership-submit");
+  const email = String(form.get("email") ?? "").trim();
+  submitButton.disabled = true;
+  membershipSubmitLabel.textContent = "Sending…";
+  setFeedback(authMessage, `Sending an email verification link to ${email}…`, "info");
 
   try {
     const { error } = await supabase.auth.signInWithOtp({
-      email: String(form.get("email") ?? "").trim(),
+      email,
       options: {
         shouldCreateUser: true,
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: EMAIL_REDIRECT_URL,
         data: details,
       },
     });
@@ -478,23 +521,34 @@ membershipForm.addEventListener("submit", async (event) => {
       throw error;
     }
 
-    authMessage.textContent = "Check your email to verify your address and submit your application.";
+    membershipSubmitLabel.textContent = "Resend verification link";
+    setFeedback(
+      authMessage,
+      `Verification email sent to ${email}. Check your inbox and spam folder, then open the newest link once to verify your address and submit your application.`,
+      "success"
+    );
   } catch (error) {
-    authMessage.textContent = `Your application link could not be sent: ${error.message}`;
+    membershipSubmitLabel.textContent = "Apply by email";
+    setFeedback(authMessage, `Your application link could not be sent: ${error.message}`, "error");
     console.error("Membership registration link failed:", error);
+  } finally {
+    submitButton.disabled = false;
   }
 });
 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  authMessage.textContent = "Sending your magic link…";
+  const email = loginEmail.value.trim();
+  loginSubmit.disabled = true;
+  loginSubmitLabel.textContent = "Sending…";
+  setFeedback(loginMessage, `Sending a login link to ${email}…`, "info");
 
   try {
     const { error } = await supabase.auth.signInWithOtp({
-      email: loginEmail.value.trim(),
+      email,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: EMAIL_REDIRECT_URL,
       },
     });
 
@@ -502,15 +556,24 @@ loginForm.addEventListener("submit", async (event) => {
       throw error;
     }
 
-    authMessage.textContent = "Check your email for a sign-in link. Pending applicants cannot upload until approved.";
+    setFeedback(
+      loginMessage,
+      `Login link sent to ${email}. Check your inbox and spam folder, then open the newest link once. Pending applicants cannot upload until approved.`,
+      "success"
+    );
   } catch (error) {
-    authMessage.textContent = `Sign-in link could not be sent: ${error.message}`;
+    setFeedback(loginMessage, `Sign-in link could not be sent: ${error.message}`, "error");
     console.error("Supabase magic-link request failed:", error);
+  } finally {
+    loginSubmit.disabled = false;
+    loginSubmitLabel.textContent = "Send login link";
   }
 });
 
+showAuthCallbackError();
+
 signOutButton.addEventListener("click", async () => {
-  authMessage.textContent = "Signing out…";
+  setFeedback(authMessage, "Signing out…", "info");
 
   try {
     const { error } = await supabase.auth.signOut();
@@ -519,9 +582,9 @@ signOutButton.addEventListener("click", async () => {
       throw error;
     }
 
-    authMessage.textContent = "You are signed out.";
+    setFeedback(authMessage, "You are signed out.", "success");
   } catch (error) {
-    authMessage.textContent = `Sign-out failed: ${error.message}`;
+    setFeedback(authMessage, `Sign-out failed: ${error.message}`, "error");
     console.error("Supabase sign-out failed:", error);
   }
 });
@@ -589,7 +652,7 @@ try {
 
   await loadMembershipState(data.session?.user ?? null);
 } catch (error) {
-  authMessage.textContent = `Member session could not be checked: ${error.message}`;
+  setFeedback(authMessage, `Member session could not be checked: ${error.message}`, "error");
   console.error("Supabase session check failed:", error);
 }
 
