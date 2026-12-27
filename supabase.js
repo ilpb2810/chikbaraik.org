@@ -5,6 +5,7 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_716iRxDLs4XjMEhcmmZL0Q_4E0lU5iP
 const AUTH_REDIRECT_URL = "https://ilpb2810.github.io/chikbaraik.org/";
 const PHOTO_BUCKET = "community-photos";
 const PHOTO_LIMIT_BYTES = 10 * 1024 * 1024;
+const PHOTO_BATCH_LIMIT = 20;
 const PHOTO_EXTENSIONS = new Map([
   ["image/jpeg", "jpg"],
   ["image/png", "png"],
@@ -38,9 +39,23 @@ const memberEmail = document.querySelector("#member-email-address");
 const membershipStatus = document.querySelector("#membership-status");
 const signOutButton = document.querySelector("#member-sign-out");
 const photoForm = document.querySelector("#photo-upload-form");
+const photoAlbumSelect = document.querySelector("#community-photo-album");
 const photoInput = document.querySelector("#community-photo");
+const photoCaption = document.querySelector("#community-photo-caption");
+const photoUploadButton = document.querySelector("#community-photo-submit");
+const photoUploadFeedback = document.querySelector("#photo-upload-feedback");
 const photoFeedback = document.querySelector("#photo-feedback");
 const photoGallery = document.querySelector("#photo-gallery");
+const communityAlbumForm = document.querySelector("#community-album-form");
+const communityAlbumTitle = document.querySelector("#community-album-title");
+const communityAlbumSubmit = document.querySelector("#community-album-submit");
+const communityAlbumFeedback = document.querySelector("#community-album-feedback");
+const communityVideoForm = document.querySelector("#community-video-form");
+const videoAlbumSelect = document.querySelector("#community-video-album");
+const videoUrlInput = document.querySelector("#community-video-url");
+const videoCaptionInput = document.querySelector("#community-video-caption");
+const videoSubmitButton = document.querySelector("#community-video-submit");
+const videoFeedback = document.querySelector("#community-video-feedback");
 const adminPanel = document.querySelector("#membership-admin-panel");
 const adminMessage = document.querySelector("#membership-admin-message");
 const applicationsList = document.querySelector("#membership-applications");
@@ -58,6 +73,7 @@ let isAdmin = false;
 let membershipLoadId = 0;
 let membershipLoading = false;
 let isPasswordRecovery = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
+let communityAlbums = [];
 let communityOverviewSections = [];
 
 function setFeedback(element, text, state = "info") {
@@ -474,6 +490,133 @@ async function loadCommunityOverviewEditor() {
   }
 }
 
+function updateAlbumSelect(select, albums) {
+  const previousValue = select.value;
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.disabled = true;
+  placeholder.textContent = albums.length ? "Choose an album" : "Create an album first";
+  select.replaceChildren(placeholder);
+
+  for (const album of albums) {
+    const option = document.createElement("option");
+    option.value = album.id;
+    option.textContent = album.title;
+    select.append(option);
+  }
+
+  select.value = albums.some((album) => album.id === previousValue) ? previousValue : "";
+}
+
+function renderCommunityAlbumControls() {
+  const approved = currentProfile?.status === "approved";
+  const memberAlbums = communityAlbums.filter((album) => album.owner_id === currentUser?.id);
+
+  communityAlbumForm.hidden = !approved;
+  photoForm.hidden = !approved || memberAlbums.length === 0;
+  communityVideoForm.hidden = !approved || memberAlbums.length === 0;
+  updateAlbumSelect(photoAlbumSelect, memberAlbums);
+  updateAlbumSelect(videoAlbumSelect, memberAlbums);
+
+  if (!currentUser) {
+    setFeedback(photoUploadFeedback, "Sign in and receive membership approval to create albums and upload.", "info");
+  } else if (membershipLoading) {
+    setFeedback(photoUploadFeedback, "Checking membership approval…", "info");
+  } else if (!approved) {
+    setFeedback(photoUploadFeedback, "Your membership must be approved before you can create albums or upload.", "info");
+  } else if (memberAlbums.length === 0) {
+    setFeedback(photoUploadFeedback, "Create an album theme to start adding photos and video links.", "info");
+  } else {
+    setFeedback(photoUploadFeedback, "");
+  }
+}
+
+function parseCommunityVideoLink(value) {
+  let url;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return null;
+  }
+
+  if (url.protocol !== "https:" || url.username || url.password) {
+    return null;
+  }
+
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+
+  if (["youtube.com", "m.youtube.com", "youtube-nocookie.com", "youtu.be"].includes(host)) {
+    const id = host === "youtu.be"
+      ? url.pathname.split("/").filter(Boolean)[0]
+      : url.pathname === "/watch"
+        ? url.searchParams.get("v")
+        : url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1];
+
+    if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) {
+      return null;
+    }
+
+    return {
+      provider: "YouTube",
+      sourceUrl: `https://www.youtube.com/watch?v=${id}`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
+    };
+  }
+
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const id = url.pathname.match(/\/(?:video\/)?(\d+)(?:\/|$)/)?.[1];
+    if (!id) {
+      return null;
+    }
+
+    return {
+      provider: "Vimeo",
+      sourceUrl: `https://vimeo.com/${id}`,
+      embedUrl: `https://player.vimeo.com/video/${id}`,
+    };
+  }
+
+  if (host === "facebook.com" || host === "m.facebook.com" || host === "fb.watch") {
+    let sourceUrl;
+    if (host === "fb.watch") {
+      const slug = url.pathname.split("/").filter(Boolean)[0];
+      if (!slug || !/^[A-Za-z0-9_-]+$/.test(slug)) {
+        return null;
+      }
+      sourceUrl = `https://fb.watch/${slug}/`;
+    } else if (/\/(?:videos?|reel)\/\d+(?:\/|$)/.test(url.pathname)) {
+      sourceUrl = `https://www.facebook.com${url.pathname}`;
+    } else if (url.pathname.startsWith("/watch") && url.searchParams.has("v")) {
+      sourceUrl = `https://www.facebook.com/watch/?v=${encodeURIComponent(url.searchParams.get("v"))}`;
+    } else {
+      return null;
+    }
+
+    return {
+      provider: "Facebook",
+      sourceUrl,
+      embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(sourceUrl)}&show_text=false`,
+    };
+  }
+
+  if (host === "instagram.com" || host === "instagr.am") {
+    const match = url.pathname.match(/^\/(p|reel|tv)\/([A-Za-z0-9_-]+)(?:\/|$)/);
+    if (!match) {
+      return null;
+    }
+
+    const [, kind, shortcode] = match;
+    const sourceUrl = `https://www.instagram.com/${kind}/${shortcode}/`;
+    return {
+      provider: "Instagram",
+      sourceUrl,
+      embedUrl: `${sourceUrl}embed/`,
+    };
+  }
+
+  return null;
+}
+
 function renderMembershipState() {
   const signedIn = Boolean(currentUser);
   const approved = currentProfile?.status === "approved";
@@ -490,25 +633,21 @@ function renderMembershipState() {
   passwordResetForm.hidden = !isPasswordRecovery;
   memberSession.hidden = !signedIn || isPasswordRecovery;
   memberEmail.textContent = currentUser?.email ?? "";
-  photoForm.hidden = !approved;
   adminPanel.hidden = !isAdmin;
 
   if (!signedIn) {
     membershipStatus.textContent = "";
-    photoFeedback.textContent = "Sign in and receive membership approval to upload.";
   } else if (!currentProfile) {
     membershipStatus.textContent = "Complete your membership application below.";
-    photoFeedback.textContent = "Your application must be approved before you can upload.";
   } else if (approved) {
-    membershipStatus.textContent = "Your membership is approved. You can upload photos.";
-    photoFeedback.textContent = "Your uploads are public and attributed to your member account.";
+    membershipStatus.textContent = "Your membership is approved. You can create albums and add photos or video links.";
   } else if (currentProfile.status === "rejected") {
     membershipStatus.textContent = "Your membership application was not approved. Contact the association for help.";
-    photoFeedback.textContent = "Only approved members can upload photos.";
   } else {
     membershipStatus.textContent = "Your membership application is awaiting administrator approval.";
-    photoFeedback.textContent = "Only approved members can upload photos.";
   }
+
+  renderCommunityAlbumControls();
 }
 
 function showAuthCallbackError() {
@@ -745,45 +884,122 @@ async function loadMembershipApplications() {
   }
 }
 
-async function loadCommunityPhotos() {
-  photoGallery.replaceChildren();
-  photoFeedback.textContent = "Loading community photos…";
+function createCommunityMediaFigure(item, albumTitle) {
+  const figure = document.createElement("figure");
 
-  try {
-    const { data, error } = await supabase
-      .storage
+  if (item.media_type === "photo" && item.storage_path) {
+    const { data: image } = supabase.storage
       .from(PHOTO_BUCKET)
-      .list("", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+      .getPublicUrl(item.storage_path);
+    const img = document.createElement("img");
+    img.src = image.publicUrl;
+    img.alt = item.caption || `Photo from ${albumTitle}`;
+    img.loading = "lazy";
+    figure.append(img);
 
-    if (error) {
-      throw error;
+    if (item.caption) {
+      const caption = document.createElement("figcaption");
+      caption.textContent = item.caption;
+      figure.append(caption);
+    }
+    return figure;
+  }
+
+  if (item.media_type === "video" && item.video_url) {
+    const video = parseCommunityVideoLink(item.video_url);
+    if (!video) {
+      return null;
     }
 
-    if (data.length === 0) {
-      photoFeedback.textContent = "No photos have been shared yet.";
+    const frame = document.createElement("iframe");
+    frame.className = "community-video-frame";
+    frame.src = video.embedUrl;
+    frame.title = item.caption || `${video.provider} video from ${albumTitle}`;
+    frame.loading = "lazy";
+    frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+
+    const link = document.createElement("a");
+    link.className = "community-video-link";
+    link.href = video.sourceUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = item.caption || `Open video on ${video.provider}`;
+    figure.append(frame, link);
+    return figure;
+  }
+
+  return null;
+}
+
+async function loadCommunityGallery() {
+  photoGallery.replaceChildren();
+  photoFeedback.textContent = "Loading community albums…";
+
+  try {
+    const { data: albums, error: albumsError } = await supabase
+      .from("community_albums")
+      .select("id, owner_id, title, created_at")
+      .order("created_at", { ascending: false });
+
+    if (albumsError) {
+      throw albumsError;
+    }
+
+    communityAlbums = albums;
+    renderCommunityAlbumControls();
+    if (albums.length === 0) {
+      photoFeedback.textContent = "No themed albums have been shared yet.";
       return;
     }
 
-    photoFeedback.textContent = `${data.length} photo${data.length === 1 ? "" : "s"} shared by the community.`;
+    const { data: items, error: itemsError } = await supabase
+      .from("community_album_items")
+      .select("id, album_id, media_type, storage_path, video_url, caption, created_at")
+      .in("album_id", albums.map((album) => album.id))
+      .order("created_at", { ascending: false });
 
-    for (const photo of data) {
-      const { data: image } = supabase.storage
-        .from(PHOTO_BUCKET)
-        .getPublicUrl(photo.name);
-      const figure = document.createElement("figure");
-      const img = document.createElement("img");
-      const caption = document.createElement("figcaption");
+    if (itemsError) {
+      throw itemsError;
+    }
 
-      img.src = image.publicUrl;
-      img.alt = "Community photo";
-      img.loading = "lazy";
-      caption.textContent = photo.name;
-      figure.append(img, caption);
-      photoGallery.append(figure);
+    const itemsByAlbum = new Map(albums.map((album) => [album.id, []]));
+    for (const item of items) {
+      itemsByAlbum.get(item.album_id)?.push(item);
+    }
+
+    photoFeedback.textContent = `${albums.length} themed album${albums.length === 1 ? "" : "s"} shared by the community.`;
+
+    for (const album of albums) {
+      const section = document.createElement("section");
+      const heading = document.createElement("h4");
+      const albumItems = document.createElement("div");
+      const albumMedia = itemsByAlbum.get(album.id);
+
+      section.className = "community-photo-album";
+      heading.textContent = album.title;
+      albumItems.className = "community-photo-album-items";
+
+      if (albumMedia.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.textContent = "This album has no photos or videos yet.";
+        albumItems.append(emptyMessage);
+      } else {
+        for (const item of albumMedia) {
+          const figure = createCommunityMediaFigure(item, album.title);
+          if (figure) {
+            albumItems.append(figure);
+          }
+        }
+      }
+
+      section.append(heading, albumItems);
+      photoGallery.append(section);
     }
   } catch (error) {
-    photoFeedback.textContent = `Photos could not be loaded: ${error.message}`;
-    console.error("Community photo listing failed:", error);
+    photoFeedback.textContent = `Community albums could not be loaded: ${error.message}`;
+    console.error("Community gallery loading failed:", error);
   }
 }
 
@@ -840,8 +1056,8 @@ membershipForm.addEventListener("submit", async (event) => {
     } else {
       setFeedback(
         authMessage,
-        `Account created for ${email}. Check your inbox and confirm your email if prompted. Then sign in with your password to submit your membership application for review.`,
-        "success"
+        `If this is a new account, check ${email} for a confirmation email. After confirming, sign in with your password to submit your application. If you have used this email before, sign in or use the password-reset option instead.`,
+        "info"
       );
     }
   } catch (error) {
@@ -959,43 +1175,185 @@ signOutButton.addEventListener("click", async () => {
   }
 });
 
-photoForm.addEventListener("submit", async (event) => {
+communityAlbumForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const file = photoInput.files[0];
-  const extension = PHOTO_EXTENSIONS.get(file?.type);
-
-  if (!currentUser) {
-    photoFeedback.textContent = "Sign in with an approved member account before uploading.";
+  const title = communityAlbumTitle.value.trim();
+  if (!currentUser || currentProfile?.status !== "approved") {
+    setFeedback(communityAlbumFeedback, "Only approved members can create community albums.", "error");
     return;
   }
 
-  if (!file || !extension) {
-    photoFeedback.textContent = "Choose a JPEG, PNG or WebP image.";
-    return;
-  }
-
-  if (file.size > PHOTO_LIMIT_BYTES) {
-    photoFeedback.textContent = "Choose an image no larger than 10 MB.";
-    return;
-  }
-
-  photoFeedback.textContent = "Uploading your photo…";
+  communityAlbumSubmit.disabled = true;
+  setFeedback(communityAlbumFeedback, "Creating album…", "info");
 
   try {
-    const path = `${currentUser.id}-${crypto.randomUUID()}.${extension}`;
-    const { error } = await supabase.storage
-      .from(PHOTO_BUCKET)
-      .upload(path, file, { contentType: file.type, upsert: false });
+    const { data, error } = await supabase
+      .from("community_albums")
+      .insert({ owner_id: currentUser.id, title })
+      .select("id, owner_id, title, created_at")
+      .single();
 
     if (error) {
       throw error;
     }
 
-    photoForm.reset();
-    await loadCommunityPhotos();
+    communityAlbums = [data, ...communityAlbums];
+    renderCommunityAlbumControls();
+    photoAlbumSelect.value = data.id;
+    videoAlbumSelect.value = data.id;
+    communityAlbumForm.reset();
+    setFeedback(communityAlbumFeedback, `Album “${data.title}” created. Add photos or video links below.`, "success");
+    await loadCommunityGallery();
+    photoAlbumSelect.value = data.id;
+    videoAlbumSelect.value = data.id;
   } catch (error) {
-    photoFeedback.textContent = `Photo upload failed: ${error.message}`;
+    setFeedback(communityAlbumFeedback, `Album could not be created: ${error.message}`, "error");
+    console.error("Community album creation failed:", error);
+  } finally {
+    communityAlbumSubmit.disabled = false;
+  }
+});
+
+photoForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const files = Array.from(photoInput.files ?? []);
+  const albumId = photoAlbumSelect.value;
+  const caption = photoCaption.value.trim();
+
+  if (!currentUser || currentProfile?.status !== "approved") {
+    setFeedback(photoUploadFeedback, "Only approved members can upload photos.", "error");
+    return;
+  }
+
+  if (!communityAlbums.some((album) => album.id === albumId && album.owner_id === currentUser.id)) {
+    setFeedback(photoUploadFeedback, "Choose one of your albums before uploading.", "error");
+    return;
+  }
+
+  if (files.length === 0 || files.length > PHOTO_BATCH_LIMIT) {
+    setFeedback(photoUploadFeedback, `Choose between 1 and ${PHOTO_BATCH_LIMIT} photos per upload.`, "error");
+    return;
+  }
+
+  const invalidFile = files.find((file) => !PHOTO_EXTENSIONS.has(file.type) || file.size > PHOTO_LIMIT_BYTES);
+  if (invalidFile) {
+    setFeedback(photoUploadFeedback, `${invalidFile.name} is not a JPEG, PNG or WebP image up to 10 MB.`, "error");
+    return;
+  }
+
+  photoUploadButton.disabled = true;
+  let uploadedCount = 0;
+  const failures = [];
+
+  try {
+    for (const file of files) {
+      const extension = PHOTO_EXTENSIONS.get(file.type);
+      const path = `${currentUser.id}-${crypto.randomUUID()}.${extension}`;
+
+      try {
+        const { error: uploadError } = await supabase.storage
+          .from(PHOTO_BUCKET)
+          .upload(path, file, { contentType: file.type, upsert: false });
+
+        if (uploadError) {
+          throw uploadError;
+        }
+
+        const { error: mediaError } = await supabase
+          .from("community_album_items")
+          .insert({
+            album_id: albumId,
+            media_type: "photo",
+            storage_path: path,
+            caption,
+          });
+
+        if (mediaError) {
+          const { error: cleanupError } = await supabase.storage
+            .from(PHOTO_BUCKET)
+            .remove([path]);
+
+          if (cleanupError) {
+            throw new Error(`Photo details could not be saved (${mediaError.message}); cleanup also failed (${cleanupError.message}).`);
+          }
+          throw mediaError;
+        }
+
+        uploadedCount += 1;
+      } catch (error) {
+        failures.push(`${file.name}: ${error.message}`);
+      }
+    }
+
+    const selectedAlbumId = albumId;
+    photoForm.reset();
+    await loadCommunityGallery();
+    photoAlbumSelect.value = selectedAlbumId;
+
+    if (failures.length === 0) {
+      setFeedback(photoUploadFeedback, `${uploadedCount} photo${uploadedCount === 1 ? "" : "s"} added to the album.`, "success");
+    } else {
+      setFeedback(
+        photoUploadFeedback,
+        `${uploadedCount} of ${files.length} photos uploaded. ${failures.join(" ")}`,
+        "error"
+      );
+      console.error("Some community photos could not be uploaded:", failures);
+    }
+  } catch (error) {
+    setFeedback(photoUploadFeedback, `Photo upload failed: ${error.message}`, "error");
     console.error("Community photo upload failed:", error);
+  } finally {
+    photoUploadButton.disabled = false;
+  }
+});
+
+communityVideoForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const albumId = videoAlbumSelect.value;
+  const video = parseCommunityVideoLink(videoUrlInput.value);
+
+  if (!currentUser || currentProfile?.status !== "approved") {
+    setFeedback(videoFeedback, "Only approved members can add video links.", "error");
+    return;
+  }
+
+  if (!communityAlbums.some((album) => album.id === albumId && album.owner_id === currentUser.id)) {
+    setFeedback(videoFeedback, "Choose one of your albums before adding a video.", "error");
+    return;
+  }
+
+  if (!video) {
+    setFeedback(videoFeedback, "Use a public YouTube, Vimeo, Facebook video or Instagram post link.", "error");
+    return;
+  }
+
+  videoSubmitButton.disabled = true;
+  setFeedback(videoFeedback, "Adding video link…", "info");
+
+  try {
+    const { error } = await supabase
+      .from("community_album_items")
+      .insert({
+        album_id: albumId,
+        media_type: "video",
+        video_url: video.sourceUrl,
+        caption: videoCaptionInput.value.trim(),
+      });
+
+    if (error) {
+      throw error;
+    }
+
+    communityVideoForm.reset();
+    await loadCommunityGallery();
+    videoAlbumSelect.value = albumId;
+    setFeedback(videoFeedback, `Video link added to the album.`, "success");
+  } catch (error) {
+    setFeedback(videoFeedback, `Video link could not be added: ${error.message}`, "error");
+    console.error("Community video link could not be added:", error);
+  } finally {
+    videoSubmitButton.disabled = false;
   }
 });
 
@@ -1034,7 +1392,7 @@ try {
 }
 
 await Promise.all([
-  loadCommunityPhotos(),
+  loadCommunityGallery(),
   loadContactDetails(),
   loadCommunityOverview(),
 ]);

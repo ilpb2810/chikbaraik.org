@@ -13,7 +13,7 @@ community updates, events and contact information.
 - Upcoming events
 - Supabase connection status
 - Member email/password registration and sign-in
-- Public community photo gallery with member-only uploads
+- Public themed community albums with member photo uploads and video links
 - Contact information
 
 The current website is implemented as one page with anchor navigation:
@@ -59,7 +59,9 @@ chikbaraik.org/
 │       ├── 20261227065004_create_community_photos_bucket.sql
 │       ├── 20261227070000_create_site_contact.sql
 │       ├── 20261227071000_add_membership_approval.sql
-│       └── 20261227090642_create_community_overview.sql
+│       ├── 20261227090642_create_community_overview.sql
+│       ├── 20261227203726_create_community_albums.sql
+│       └── 20261227203802_fix_community_video_insert_policy.sql
 └── README.md
 ```
 
@@ -74,10 +76,19 @@ The connection check reads the `todos` table. Its sample row is publicly
 readable through an RLS policy for the `anon` role. Remove the table and its
 connection check when they are no longer needed.
 
-The photo gallery uses a public `community-photos` bucket: anyone can view its
-images, and only signed-in users can upload JPEG, PNG or WebP files up to 10 MB.
-Uploads are restricted to approved members and paths beginning with the
-uploader's user ID.
+The gallery groups public media into member-owned themed albums. The
+`community_albums` and `community_album_items` tables allow public reads; only
+approved members can create their albums or add items to them. The public
+`community-photos` bucket stores JPEG, PNG and WebP images up to 10 MB. Members
+can add up to 20 photos per batch; storage paths begin with the uploader's user
+ID, and failed indexing attempts are cleaned up using the uploader-only delete
+policy.
+
+Video entries are HTTPS links, not uploaded video files. Public YouTube, Vimeo,
+Facebook video and Instagram post/reel links are embedded in albums and also
+include a direct link to the provider. Unsupported hosts and non-video URLs are
+rejected. Existing root-level photos owned by an Auth account are placed in a
+“Community photos” album by the gallery migration.
 
 ## Membership applications
 
@@ -127,11 +138,18 @@ published immediately. Apply
 `supabase/migrations/20261227090642_create_community_overview.sql` only after
 the membership approval migration has created `public.membership_admins`.
 
-The hosted membership tables were applied separately and are not currently in
-the remote migration history. Before a future `supabase db push`, link the CLI
-to this project and mark `20261227071000` as applied with
-`supabase migration repair 20261227071000 --status applied --remote`. Do not
-apply the membership migration again; its tables and policies already exist.
+The hosted `site_contact` and membership tables were applied separately and
+are not in the remote migration history. Before a future `supabase db push`,
+link the CLI to this project and mark both existing migrations as applied:
+
+```powershell
+npx supabase migration repair 20261227070000 --status applied --remote
+npx supabase migration repair 20261227071000 --status applied --remote
+```
+
+Do not apply those migrations again; their tables and policies already exist.
+The gallery migrations are recorded remotely as versions `20261227203726`
+and `20261227203802`.
 
 An Edge Function is not included yet; its purpose is still to be defined.
 

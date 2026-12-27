@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=membership-password-1">
+    <link rel="stylesheet" href="styles.css?v=community-albums-1">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -345,20 +345,41 @@
             </section>
 
             <section class="member-panel" aria-labelledby="community-photos-title">
-              <span class="tag">Community photos</span>
-              <h3 id="community-photos-title">A shared photo album</h3>
+              <span class="tag">Community albums</span>
+              <h3 id="community-photos-title">Stories in pictures and video</h3>
               <p class="member-panel-copy">
-                Photos are visible to everyone. Approved members can add JPEG,
-                PNG or WebP images up to 10 MB.
+                Browse public themed albums. Approved members can create an
+                album, add photos and share public video links.
               </p>
-              <form class="photo-upload-form" id="photo-upload-form" hidden>
-                <label for="community-photo">Choose a photo</label>
-                <input id="community-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
-                <button class="button button-primary" type="submit">Upload photo <span aria-hidden="true">↑</span></button>
+              <form class="photo-upload-form" id="community-album-form" hidden>
+                <label for="community-album-title">New album theme</label>
+                <input id="community-album-title" name="title" maxlength="100" placeholder="For example, Recent gathering" required>
+                <button class="button button-outline" id="community-album-submit" type="submit">Create album</button>
               </form>
-              <p class="member-feedback" id="photo-feedback" role="status" aria-live="polite">
-                Sign in and receive membership approval to upload.
-              </p>
+              <p class="member-feedback" id="community-album-feedback" role="status" aria-live="polite"></p>
+              <form class="photo-upload-form" id="photo-upload-form" hidden>
+                <label for="community-photo-album">Add photos to album</label>
+                <select id="community-photo-album" name="album_id" required></select>
+                <label for="community-photo">Choose photos</label>
+                <input id="community-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
+                <span class="member-field-hint">Choose up to 20 JPEG, PNG or WebP images, no larger than 10 MB each.</span>
+                <label for="community-photo-caption">Caption <span>(optional, applies to all selected photos)</span></label>
+                <input id="community-photo-caption" name="caption" maxlength="200">
+                <button class="button button-primary" id="community-photo-submit" type="submit">Upload photos <span aria-hidden="true">↑</span></button>
+              </form>
+              <p class="member-feedback" id="photo-upload-feedback" role="status" aria-live="polite"></p>
+              <form class="photo-upload-form" id="community-video-form" hidden>
+                <label for="community-video-album">Add a video link to album</label>
+                <select id="community-video-album" name="album_id" required></select>
+                <label for="community-video-url">Public video link</label>
+                <input id="community-video-url" name="video_url" type="url" placeholder="YouTube, Vimeo, Facebook or Instagram URL" required>
+                <span class="member-field-hint">Public videos and posts only; the provider may block some embeds.</span>
+                <label for="community-video-caption">Video title <span>(optional)</span></label>
+                <input id="community-video-caption" name="caption" maxlength="200">
+                <button class="button button-outline" id="community-video-submit" type="submit">Add video link</button>
+              </form>
+              <p class="member-feedback" id="community-video-feedback" role="status" aria-live="polite"></p>
+              <p class="member-feedback" id="photo-feedback" role="status" aria-live="polite">Loading community albums…</p>
               <div class="photo-gallery" id="photo-gallery" aria-live="polite"></div>
             </section>
           </div>
@@ -425,6 +446,6 @@
         <span>New Delhi, India</span>
       </div>
     </footer>
-    <script type="module" src="supabase.js?v=membership-password-1"></script>
+    <script type="module" src="supabase.js?v=community-albums-1"></script>
   </body>
 </html>

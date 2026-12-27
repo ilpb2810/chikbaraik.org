@@ -1453,7 +1453,8 @@ h2 {
 .member-profile-field input,
 .member-form > input,
 .member-input-row input,
-.photo-upload-form input {
+.photo-upload-form input,
+.photo-upload-form select {
   width: 100%;
   min-width: 0;
   min-height: 48px;
@@ -1475,7 +1476,8 @@ h2 {
 .member-profile-field input:focus-visible,
 .member-form > input:focus-visible,
 .member-input-row input:focus-visible,
-.photo-upload-form input:focus-visible {
+.photo-upload-form input:focus-visible,
+.photo-upload-form select:focus-visible {
   outline: 3px solid var(--orange);
   outline-offset: 2px;
 }
@@ -1660,6 +1662,26 @@ h2 {
   margin-top: 18px;
 }
 
+.community-photo-album {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.community-photo-album h4 {
+  margin-bottom: 12px;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.community-photo-album-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
 .photo-gallery figure {
   min-width: 0;
   margin: 0;
@@ -1673,10 +1695,27 @@ h2 {
   background: var(--green-light);
 }
 
+.community-video-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: var(--green-light);
+}
+
 .photo-gallery figcaption {
   padding-top: 5px;
   color: var(--ink-soft);
   font-size: 9px;
+  overflow-wrap: anywhere;
+}
+
+.community-video-link {
+  display: inline-block;
+  margin-top: 7px;
+  color: var(--green-dark);
+  font-size: 10px;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
@@ -2034,6 +2073,10 @@ h2 {
   }
 
   .member-input-row {
+    grid-template-columns: 1fr;
+  }
+
+  .community-photo-album-items {
     grid-template-columns: 1fr;
   }
 
