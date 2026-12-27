@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = "https://rodmeajkvmzqgklatmwv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_716iRxDLs4XjMEhcmmZL0Q_4E0lU5iP";
-const EMAIL_REDIRECT_URL = new URL("./", window.location.href).href;
+const EMAIL_REDIRECT_URL = "https://ilpb2810.github.io/chikbaraik.org/";
 const PHOTO_BUCKET = "community-photos";
 const PHOTO_LIMIT_BYTES = 10 * 1024 * 1024;
 const PHOTO_EXTENSIONS = new Map([
@@ -49,6 +49,14 @@ function setFeedback(element, text, state = "info") {
   element.textContent = text;
   element.dataset.state = state;
   element.hidden = !text;
+}
+
+function emailSendErrorMessage(action, error) {
+  if (error?.code === "over_email_send_rate_limit") {
+    return `Supabase temporarily limited outgoing email, so the ${action} email was not sent. Wait before trying again. For reliable delivery, the project needs a custom SMTP provider.`;
+  }
+
+  return `${action} link could not be sent: ${error.message}`;
 }
 
 try {
@@ -529,7 +537,7 @@ membershipForm.addEventListener("submit", async (event) => {
     );
   } catch (error) {
     membershipSubmitLabel.textContent = "Apply by email";
-    setFeedback(authMessage, `Your application link could not be sent: ${error.message}`, "error");
+    setFeedback(authMessage, emailSendErrorMessage("application verification", error), "error");
     console.error("Membership registration link failed:", error);
   } finally {
     submitButton.disabled = false;
@@ -562,7 +570,7 @@ loginForm.addEventListener("submit", async (event) => {
       "success"
     );
   } catch (error) {
-    setFeedback(loginMessage, `Sign-in link could not be sent: ${error.message}`, "error");
+    setFeedback(loginMessage, emailSendErrorMessage("sign-in", error), "error");
     console.error("Supabase magic-link request failed:", error);
   } finally {
     loginSubmit.disabled = false;

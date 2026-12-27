@@ -101,14 +101,16 @@ on conflict do nothing;
 
 Only a project administrator can bootstrap other site administrators. The
 site's admin panel and approval actions are also protected by database RLS.
-Add local and production origins to Supabase Auth's redirect URL allow list so
-email links return to the site. For local preview, allow
-`http://127.0.0.1:8080/**` in [Supabase Auth URL Configuration](https://supabase.com/dashboard/project/rodmeajkvmzqgklatmwv/auth/url-configuration).
-For GitHub Pages, also allow `https://ilpb2810.github.io/chikbaraik.org/**`.
+Email links always redirect to the production site:
+`https://ilpb2810.github.io/chikbaraik.org/`. Add
+`https://ilpb2810.github.io/chikbaraik.org/**` to
+[Supabase Auth URL Configuration](https://supabase.com/dashboard/project/rodmeajkvmzqgklatmwv/auth/url-configuration).
+Even when previewing locally, email links return to the production site.
 
-For production email delivery to community members, configure a trusted SMTP
-provider in Supabase Auth. Enable Auth CAPTCHA/rate limiting before opening
-self-registration broadly.
+Supabase's built-in email provider has a low send limit. Configure a trusted
+[custom SMTP provider](https://supabase.com/docs/guides/auth/auth-smtp) for
+reliable email delivery to community members. Enable Auth CAPTCHA/rate limiting
+before opening self-registration broadly.
 
 An Edge Function is not included yet; its purpose is still to be defined.
 
