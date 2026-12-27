@@ -8,7 +8,7 @@ community updates, events and contact information.
 
 - Home and association introduction
 - Community purpose and values
-- Heritage
+- Community overview with admin editing
 - Community updates
 - Upcoming events
 - Supabase connection status
@@ -58,7 +58,8 @@ chikbaraik.org/
 │       ├── 20261227064153_create_todos_connection_check.sql
 │       ├── 20261227065004_create_community_photos_bucket.sql
 │       ├── 20261227070000_create_site_contact.sql
-│       └── 20261227071000_add_membership_approval.sql
+│       ├── 20261227071000_add_membership_approval.sql
+│       └── 20261227090642_create_community_overview.sql
 └── README.md
 ```
 
@@ -112,6 +113,20 @@ Supabase's built-in email provider has a low send limit. Configure a trusted
 reliable email delivery to community members. Enable Auth CAPTCHA/rate limiting
 before opening self-registration broadly.
 
+The community overview is loaded from `public.community_overview_sections`.
+Anyone can read it; only users in `public.membership_admins` can edit its
+headings, text and HTTPS source links. Sign in as an administrator and use the
+Community overview editor below the membership applications. Saved edits are
+published immediately. Apply
+`supabase/migrations/20261227090642_create_community_overview.sql` only after
+the membership approval migration has created `public.membership_admins`.
+
+The hosted membership tables were applied separately and are not currently in
+the remote migration history. Before a future `supabase db push`, link the CLI
+to this project and mark `20261227071000` as applied with
+`supabase migration repair 20261227071000 --status applied --remote`. Do not
+apply the membership migration again; its tables and policies already exist.
+
 An Edge Function is not included yet; its purpose is still to be defined.
 
 Association contact details are fetched from the public, read-only
@@ -121,8 +136,9 @@ authorized project account.
 
 ## Customize content
 
-Update page copy in `index.html`. Design tokens such as colors, fonts and the
-main width are defined at the top of `styles.css` in the `:root` block.
+Update page copy in `index.html`. The community overview is managed in Supabase
+by administrators. Design tokens such as colors, fonts and the main width are
+defined at the top of `styles.css` in the `:root` block.
 
 The site currently includes placeholders for:
 

@@ -703,6 +703,93 @@ h2 {
   font-weight: 600;
 }
 
+.community-overview-status {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.community-overview-status[data-state="error"] {
+  color: #9d482c;
+}
+
+.community-overview-intro p,
+.community-overview-topic-content p {
+  margin: 12px 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.community-overview-sources {
+  display: block;
+  margin-top: 14px;
+  color: var(--ink-soft);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.community-overview-sources a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.community-overview-sources a:focus-visible,
+.community-overview-topic summary:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.community-overview-topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.community-overview-topic {
+  align-self: start;
+  border: 1px solid var(--line);
+  background: #f3f1e9;
+}
+
+.community-overview-topic summary {
+  position: relative;
+  padding: 16px 44px 16px 18px;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.community-overview-topic summary::-webkit-details-marker {
+  display: none;
+}
+
+.community-overview-topic summary::after {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  color: var(--orange);
+  content: "+";
+  font-family: var(--sans);
+  font-size: 20px;
+  transform: translateY(-50%);
+}
+
+.community-overview-topic[open] summary::after {
+  content: "−";
+}
+
+.community-overview-topic-content {
+  padding: 0 18px 18px;
+}
+
+.community-overview-topic-content p:first-child {
+  margin-top: 4px;
+}
+
 .button-outline {
   border: 1px solid rgba(47, 84, 63, .4);
 }
@@ -1492,6 +1579,56 @@ h2 {
   cursor: pointer;
 }
 
+.community-overview-admin {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.community-overview-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.community-overview-editor-form {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.community-overview-editor-form label {
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.community-overview-editor-input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #c9ccbf;
+  color: var(--ink);
+  background: white;
+  font: inherit;
+  font-size: 12px;
+}
+
+.community-overview-editor-input:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.community-overview-editor-form textarea {
+  resize: vertical;
+}
+
+.community-overview-editor-form button {
+  justify-self: start;
+  margin-top: 8px;
+}
+
 .photo-gallery {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1734,6 +1871,11 @@ h2 {
 
   .member-grid {
     grid-template-columns: 1fr;
+  }
+
+  .community-overview-topics {
+    grid-template-columns: 1fr;
+    margin-top: 28px;
   }
 
   h2 {

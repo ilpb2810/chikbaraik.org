@@ -39,11 +39,18 @@ const adminMessage = document.querySelector("#membership-admin-message");
 const applicationsList = document.querySelector("#membership-applications");
 const contactStatus = document.querySelector("#contact-status");
 const contactDetails = document.querySelector("#contact-details");
+const communityOverviewStatus = document.querySelector("#community-overview-status");
+const communityOverviewHeading = document.querySelector("#community-overview-heading");
+const communityOverviewIntro = document.querySelector("#community-overview-intro");
+const communityOverviewTopics = document.querySelector("#community-overview-topics");
+const communityOverviewAdminMessage = document.querySelector("#community-overview-admin-message");
+const communityOverviewEditor = document.querySelector("#community-overview-editor");
 let currentUser = null;
 let currentProfile = null;
 let isAdmin = false;
 let membershipLoadId = 0;
 let membershipLoading = false;
+let communityOverviewSections = [];
 
 function setFeedback(element, text, state = "info") {
   element.textContent = text;
@@ -173,6 +180,277 @@ async function loadContactDetails() {
   } catch (error) {
     contactStatus.textContent = "Contact details could not be loaded. Please try again later.";
     console.error("Association contact details could not be loaded:", error);
+  }
+}
+
+function appendOverviewParagraphs(container, body) {
+  for (const text of body.split(/\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean)) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    container.append(paragraph);
+  }
+}
+
+function appendOverviewSources(container, sourceUrls) {
+  if (!Array.isArray(sourceUrls) || sourceUrls.length === 0) {
+    return;
+  }
+
+  const sources = document.createElement("div");
+  const label = document.createElement("span");
+  const sourceLabels = new Map([
+    ["en.wikipedia.org", "Wikipedia"],
+    ["trijharkhand.in", "TRI Jharkhand"],
+    ["www.trijharkhand.in", "TRI Jharkhand"],
+    ["joshuaproject.net", "Joshua Project"],
+  ]);
+  sources.className = "community-overview-sources";
+  label.textContent = "Sources: ";
+  sources.append(label);
+
+  for (const value of sourceUrls) {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== "https:") {
+        continue;
+      }
+
+      const link = document.createElement("a");
+      link.href = url.href;
+      link.textContent = sourceLabels.get(url.hostname) ?? url.hostname.replace(/^www\./, "");
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      if (sources.querySelector("a")) {
+        sources.append(document.createTextNode(" · "));
+      }
+      sources.append(link);
+    } catch {
+      console.warn("Ignoring an invalid community overview source URL.");
+    }
+  }
+
+  if (sources.querySelector("a")) {
+    container.append(sources);
+  }
+}
+
+function renderCommunityOverview(sections) {
+  communityOverviewIntro.replaceChildren();
+  communityOverviewTopics.replaceChildren();
+
+  const introduction = sections.find((section) => section.section_key === "overview");
+  if (!introduction) {
+    setFeedback(communityOverviewStatus, "The community overview introduction is not available.", "error");
+    return;
+  }
+
+  communityOverviewHeading.textContent = introduction.title;
+  appendOverviewParagraphs(communityOverviewIntro, introduction.body);
+  appendOverviewSources(communityOverviewIntro, introduction.source_urls);
+
+  for (const section of sections) {
+    if (section.section_key === "overview") {
+      continue;
+    }
+
+    const topic = document.createElement("details");
+    const summary = document.createElement("summary");
+    const content = document.createElement("div");
+    topic.className = "community-overview-topic";
+    summary.textContent = section.title;
+    content.className = "community-overview-topic-content";
+    appendOverviewParagraphs(content, section.body);
+    appendOverviewSources(content, section.source_urls);
+    topic.append(summary, content);
+    communityOverviewTopics.append(topic);
+  }
+
+  communityOverviewStatus.hidden = true;
+}
+
+async function loadCommunityOverview() {
+  try {
+    const { data, error } = await supabase
+      .from("community_overview_sections")
+      .select("section_key, title, body, source_urls, display_order, updated_at")
+      .order("display_order", { ascending: true });
+
+    if (error) {
+      throw error;
+    }
+
+    if (data.length === 0) {
+      communityOverviewSections = [];
+      communityOverviewIntro.replaceChildren();
+      communityOverviewTopics.replaceChildren();
+      setFeedback(communityOverviewStatus, "The community overview has not been published yet.", "info");
+      return;
+    }
+
+    communityOverviewSections = data;
+    renderCommunityOverview(communityOverviewSections);
+  } catch (error) {
+    setFeedback(communityOverviewStatus, "The community overview could not be loaded. Please try again later.", "error");
+    console.error("Community overview could not be loaded:", error);
+  }
+}
+
+function createCommunityOverviewEditor(section, index) {
+  const form = document.createElement("form");
+  const titleLabel = document.createElement("label");
+  const titleInput = document.createElement("input");
+  const bodyLabel = document.createElement("label");
+  const bodyInput = document.createElement("textarea");
+  const sourcesLabel = document.createElement("label");
+  const sourcesInput = document.createElement("textarea");
+  const saveButton = document.createElement("button");
+  const feedback = document.createElement("p");
+  const titleId = `community-overview-title-${index}`;
+  const bodyId = `community-overview-body-${index}`;
+  const sourcesId = `community-overview-sources-${index}`;
+
+  form.className = "community-overview-editor-form";
+  titleLabel.htmlFor = titleId;
+  titleLabel.textContent = "Section heading";
+  titleInput.id = titleId;
+  titleInput.className = "community-overview-editor-input";
+  titleInput.required = true;
+  titleInput.maxLength = 120;
+  titleInput.value = section.title;
+
+  bodyLabel.htmlFor = bodyId;
+  bodyLabel.textContent = "Section text";
+  bodyInput.id = bodyId;
+  bodyInput.className = "community-overview-editor-input";
+  bodyInput.rows = 5;
+  bodyInput.required = true;
+  bodyInput.value = section.body;
+
+  sourcesLabel.htmlFor = sourcesId;
+  sourcesLabel.textContent = "Source URLs (one HTTPS URL per line)";
+  sourcesInput.id = sourcesId;
+  sourcesInput.className = "community-overview-editor-input";
+  sourcesInput.rows = 2;
+  sourcesInput.value = Array.isArray(section.source_urls) ? section.source_urls.join("\n") : "";
+
+  saveButton.className = "button button-primary";
+  saveButton.type = "submit";
+  saveButton.textContent = "Save section";
+  feedback.className = "member-feedback";
+  feedback.setAttribute("role", "status");
+  feedback.setAttribute("aria-live", "polite");
+  feedback.hidden = true;
+
+  form.append(
+    titleLabel,
+    titleInput,
+    bodyLabel,
+    bodyInput,
+    sourcesLabel,
+    sourcesInput,
+    saveButton,
+    feedback
+  );
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const title = titleInput.value.trim();
+    const body = bodyInput.value.trim();
+    const sourceUrls = sourcesInput.value
+      .split(/\r?\n/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+
+    if (!title || !body) {
+      setFeedback(feedback, "Enter both a heading and section text.", "error");
+      return;
+    }
+
+    for (const value of sourceUrls) {
+      try {
+        if (new URL(value).protocol !== "https:") {
+          setFeedback(feedback, "Source links must use HTTPS.", "error");
+          return;
+        }
+      } catch {
+        setFeedback(feedback, "Enter valid HTTPS URLs for sources.", "error");
+        return;
+      }
+    }
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving…";
+    setFeedback(feedback, "Saving this section…", "info");
+
+    try {
+      const { data, error } = await supabase
+        .from("community_overview_sections")
+        .update({ title, body, source_urls: sourceUrls })
+        .eq("section_key", section.section_key)
+        .select("section_key, title, body, source_urls, display_order, updated_at")
+        .maybeSingle();
+
+      if (error) {
+        throw error;
+      }
+      if (!data) {
+        throw new Error("This section could not be found. Reload the page and try again.");
+      }
+
+      section.title = data.title;
+      section.body = data.body;
+      section.source_urls = data.source_urls;
+      section.updated_at = data.updated_at;
+      const sectionIndex = communityOverviewSections.findIndex(
+        (overviewSection) => overviewSection.section_key === section.section_key
+      );
+      if (sectionIndex >= 0) {
+        communityOverviewSections[sectionIndex] = data;
+      }
+      renderCommunityOverview(communityOverviewSections);
+      setFeedback(feedback, "Saved. This section is now public.", "success");
+      setFeedback(communityOverviewAdminMessage, "Overview changes are saved and published.", "success");
+    } catch (error) {
+      setFeedback(feedback, `This section could not be saved: ${error.message}`, "error");
+      console.error("Community overview section could not be saved:", error);
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = "Save section";
+    }
+  });
+
+  return form;
+}
+
+async function loadCommunityOverviewEditor() {
+  communityOverviewEditor.replaceChildren();
+  setFeedback(communityOverviewAdminMessage, "Loading overview sections…", "info");
+
+  try {
+    const { data, error } = await supabase
+      .from("community_overview_sections")
+      .select("section_key, title, body, source_urls, display_order, updated_at")
+      .order("display_order", { ascending: true });
+
+    if (error) {
+      throw error;
+    }
+
+    if (data.length === 0) {
+      communityOverviewSections = [];
+      setFeedback(communityOverviewAdminMessage, "No overview sections are available to edit.", "info");
+      return;
+    }
+
+    communityOverviewSections = data;
+    renderCommunityOverview(communityOverviewSections);
+    data.forEach((section, index) => {
+      communityOverviewEditor.append(createCommunityOverviewEditor(section, index));
+    });
+    setFeedback(communityOverviewAdminMessage, "Edit a section and save it to publish the changes.", "info");
+  } catch (error) {
+    setFeedback(communityOverviewAdminMessage, `Overview sections could not be loaded: ${error.message}`, "error");
+    console.error("Community overview editor could not be loaded:", error);
   }
 }
 
@@ -329,7 +607,10 @@ async function loadMembershipState(user) {
     setFeedback(authMessage, "");
 
     if (isAdmin) {
-      await loadMembershipApplications();
+      await Promise.all([
+        loadMembershipApplications(),
+        loadCommunityOverviewEditor(),
+      ]);
     }
   } catch (error) {
     if (loadId === membershipLoadId) {
@@ -664,4 +945,8 @@ try {
   console.error("Supabase session check failed:", error);
 }
 
-await Promise.all([loadCommunityPhotos(), loadContactDetails()]);
+await Promise.all([
+  loadCommunityPhotos(),
+  loadContactDetails(),
+  loadCommunityOverview(),
+]);
