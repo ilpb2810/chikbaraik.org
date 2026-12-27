@@ -252,6 +252,79 @@
         </div>
       </section>
 
+      <section class="supabase-section section-pad" id="connection">
+        <div class="container supabase-grid">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> Connected community</p>
+            <h2>A place to<br><em>stay connected.</em></h2>
+            <p class="supabase-description">
+              This site is connected to the association's Supabase project.
+              The live check below reads a sample record from its database.
+            </p>
+          </div>
+          <div class="supabase-status-card" data-state="loading">
+            <p class="connection-status" id="supabase-status" role="status" aria-live="polite">
+              Connecting to Supabase…
+            </p>
+            <p class="connection-message" id="supabase-message">
+              Checking the database connection.
+            </p>
+            <ul class="connection-results" id="supabase-results"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="member-section section-pad" id="members">
+        <div class="container">
+          <div class="member-section-heading">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Member space</p>
+            <h2>Stories are better<br><em>when shared.</em></h2>
+          </div>
+          <div class="member-grid">
+            <section class="member-panel" aria-labelledby="member-access-title">
+              <span class="tag">Member access</span>
+              <h3 id="member-access-title">Sign in with a magic link</h3>
+              <p class="member-panel-copy">
+                Sign-in is for invited members. Enter your email and we'll send
+                you a secure link.
+              </p>
+              <form class="member-form" id="member-login-form">
+                <label for="member-email">Email address</label>
+                <div class="member-input-row">
+                  <input id="member-email" name="email" type="email" autocomplete="email" required>
+                  <button class="button button-primary" type="submit">Send magic link <span aria-hidden="true">→</span></button>
+                </div>
+              </form>
+              <div class="member-session" id="member-session" hidden>
+                <p>Signed in as <strong id="member-email-address"></strong></p>
+                <button class="button button-outline" id="member-sign-out" type="button">Sign out</button>
+              </div>
+              <p class="member-feedback" id="member-auth-message" role="status" aria-live="polite">
+                Only existing member accounts can sign in.
+              </p>
+            </section>
+
+            <section class="member-panel" aria-labelledby="community-photos-title">
+              <span class="tag">Community photos</span>
+              <h3 id="community-photos-title">A shared photo album</h3>
+              <p class="member-panel-copy">
+                Photos are visible to everyone. Invited members can add JPEG,
+                PNG or WebP images up to 10 MB.
+              </p>
+              <form class="photo-upload-form" id="photo-upload-form" hidden>
+                <label for="community-photo">Choose a photo</label>
+                <input id="community-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+                <button class="button button-primary" type="submit">Upload photo <span aria-hidden="true">↑</span></button>
+              </form>
+              <p class="member-feedback" id="photo-feedback" role="status" aria-live="polite">
+                Sign in with an invited member account to upload.
+              </p>
+              <div class="photo-gallery" id="photo-gallery" aria-live="polite"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
       <section class="contact-section" id="contact">
         <div class="container contact-inner">
           <div>
@@ -290,5 +363,6 @@
         <span>New Delhi, India</span>
       </div>
     </footer>
+    <script type="module" src="supabase.js"></script>
   </body>
 </html>

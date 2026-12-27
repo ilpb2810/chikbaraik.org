@@ -11,30 +11,37 @@ community updates, events and contact information.
 - Heritage
 - Community updates
 - Upcoming events
+- Supabase connection status
+- Invited-member magic-link sign-in
+- Public community photo gallery with member-only uploads
 - Contact information
 
 The current website is implemented as one page with anchor navigation:
 
 - `index.html` contains the page structure and content.
 - `styles.css` contains the visual design and responsive layouts.
+- `supabase.js` connects to Supabase for the database check, Auth and Storage.
+- `supabase/migrations/` contains the database and Storage setup migrations.
 
 ## Run locally
 
-No build step or package installation is required.
+No build step or package installation is required. On Windows, start the
+included local static server from PowerShell:
 
-1. Open `index.html` directly in a browser, or
-2. Start a local static server from the project directory:
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\serve.ps1
+```
 
-   ```bash
-   python -m http.server 8080
-   ```
-
-3. Visit `http://localhost:8080`.
+Visit `http://127.0.0.1:8080`. Press `Ctrl+C` in the PowerShell window to stop
+the server. The execution-policy override applies only to this PowerShell
+process. The page uses JavaScript modules, so open it through a local server
+rather than directly as a `file://` URL.
 
 ## Technology
 
 - HTML5
 - CSS3
+- Supabase JavaScript client (loaded as an ES module)
 - Google Fonts
 - No JavaScript framework or build tooling
 
@@ -44,8 +51,35 @@ No build step or package installation is required.
 chikbaraik.org/
 ├── index.html
 ├── styles.css
+├── supabase.js
+├── serve.ps1
+├── supabase/
+│   └── migrations/
+│       ├── 20261227064153_create_todos_connection_check.sql
+│       └── 20261227065004_create_community_photos_bucket.sql
 └── README.md
 ```
+
+## Supabase configuration
+
+This is a plain static site, so it has no build process to load `.env` files.
+The project URL and publishable key are configured in `supabase.js`. A
+publishable key is intended for browser use; never put a Supabase secret or
+service-role key in client-side code. Protect data with Row Level Security.
+
+The connection check reads the `todos` table. Its sample row is publicly
+readable through an RLS policy for the `anon` role. Remove the table and its
+connection check when they are no longer needed.
+
+The photo gallery uses a public `community-photos` bucket: anyone can view its
+images, and only signed-in users can upload JPEG, PNG or WebP files up to 10 MB.
+Uploads are restricted to paths beginning with the uploader's user ID. The
+magic-link form is invite-only; add member accounts in Supabase Auth before
+they sign in. Add the site's local and production origins to Supabase Auth's
+redirect URL allow list so email links return to the site. For local preview,
+allow `http://127.0.0.1:8080/**` in [Supabase Auth URL Configuration](https://supabase.com/dashboard/project/rodmeajkvmzqgklatmwv/auth/url-configuration).
+
+An Edge Function is not included yet; its purpose is still to be defined.
 
 ## Customize content
 
