@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = "https://rodmeajkvmzqgklatmwv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_716iRxDLs4XjMEhcmmZL0Q_4E0lU5iP";
-const EMAIL_REDIRECT_URL = "https://ilpb2810.github.io/chikbaraik.org/";
+const AUTH_REDIRECT_URL = "https://ilpb2810.github.io/chikbaraik.org/";
 const PHOTO_BUCKET = "community-photos";
 const PHOTO_LIMIT_BYTES = 10 * 1024 * 1024;
 const PHOTO_EXTENSIONS = new Map([
@@ -18,12 +18,19 @@ const message = document.querySelector("#supabase-message");
 const results = document.querySelector("#supabase-results");
 const membershipForm = document.querySelector("#membership-form");
 const membershipEmail = document.querySelector("#membership-email");
+const membershipPasswordField = document.querySelector("#membership-password-field");
+const membershipPassword = document.querySelector("#membership-password");
 const membershipSubmitLabel = document.querySelector("#membership-submit-label");
 const membershipFields = ["full_name", "phone", "village", "district", "state", "membership_note"];
 const loginForm = document.querySelector("#member-login-form");
 const loginEmail = document.querySelector("#member-email");
+const loginPassword = document.querySelector("#member-password");
 const loginSubmit = document.querySelector("#member-login-submit");
 const loginSubmitLabel = document.querySelector("#member-login-submit-label");
+const passwordResetRequest = document.querySelector("#member-password-reset-request");
+const passwordResetForm = document.querySelector("#member-password-reset-form");
+const newPassword = document.querySelector("#member-new-password");
+const passwordUpdateButton = document.querySelector("#member-password-update");
 const authMessage = document.querySelector("#member-auth-message");
 const loginMessage = document.querySelector("#member-login-message");
 const memberSession = document.querySelector("#member-session");
@@ -50,6 +57,7 @@ let currentProfile = null;
 let isAdmin = false;
 let membershipLoadId = 0;
 let membershipLoading = false;
+let isPasswordRecovery = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
 let communityOverviewSections = [];
 
 function setFeedback(element, text, state = "info") {
@@ -58,12 +66,24 @@ function setFeedback(element, text, state = "info") {
   element.hidden = !text;
 }
 
-function emailSendErrorMessage(action, error) {
+function authErrorMessage(action, error) {
   if (error?.code === "over_email_send_rate_limit") {
-    return `Supabase temporarily limited outgoing email, so the ${action} email was not sent. Wait before trying again. For reliable delivery, the project needs a custom SMTP provider.`;
+    return `Supabase temporarily limited outgoing email for ${action}. Wait before trying again. For reliable delivery, the project needs a custom SMTP provider.`;
   }
 
-  return `${action} link could not be sent: ${error.message}`;
+  if (error?.code === "invalid_credentials") {
+    return "Email or password is incorrect.";
+  }
+
+  if (error?.code === "email_not_confirmed") {
+    return "Confirm your email address using the message sent when you registered, then sign in again.";
+  }
+
+  if (error?.code === "user_already_exists") {
+    return "An account already exists for this email. Sign in or use the password reset option.";
+  }
+
+  return `${action} failed: ${error.message}`;
 }
 
 try {
@@ -460,12 +480,15 @@ function renderMembershipState() {
 
   membershipForm.hidden = membershipLoading || Boolean(currentProfile);
   membershipEmail.disabled = signedIn;
-  membershipSubmitLabel.textContent = signedIn ? "Submit application" : "Apply by email";
+  membershipPasswordField.hidden = signedIn;
+  membershipPassword.required = !signedIn;
+  membershipSubmitLabel.textContent = signedIn ? "Submit application" : "Create account";
   if (signedIn && !membershipEmail.value) {
     membershipEmail.value = currentUser.email ?? "";
   }
-  loginForm.hidden = signedIn;
-  memberSession.hidden = !signedIn;
+  loginForm.hidden = signedIn || isPasswordRecovery;
+  passwordResetForm.hidden = !isPasswordRecovery;
+  memberSession.hidden = !signedIn || isPasswordRecovery;
   memberEmail.textContent = currentUser?.email ?? "";
   photoForm.hidden = !approved;
   adminPanel.hidden = !isAdmin;
@@ -497,14 +520,14 @@ function showAuthCallbackError() {
   }
 
   if (errorCode === "otp_expired") {
-    setFeedback(authMessage, "This email link has expired or was already used. Request a new link and open the newest email once.", "error");
+    setFeedback(authMessage, "This email confirmation or password reset link has expired or was already used. Request a new email and try again.", "error");
   } else {
     const description = callbackParams.get("error_description");
     setFeedback(
       authMessage,
       description
-        ? `Email sign-in failed: ${description}`
-        : `Email sign-in failed (${errorCode}). Request a new link and try again.`,
+        ? `Authentication could not be completed: ${description}`
+        : `Authentication could not be completed (${errorCode}). Try again or request a new password reset email.`,
       "error"
     );
   }
@@ -792,16 +815,17 @@ membershipForm.addEventListener("submit", async (event) => {
 
   const submitButton = document.querySelector("#membership-submit");
   const email = String(form.get("email") ?? "").trim();
+  const password = membershipPassword.value;
   submitButton.disabled = true;
-  membershipSubmitLabel.textContent = "Sending…";
-  setFeedback(authMessage, `Sending an email verification link to ${email}…`, "info");
+  membershipSubmitLabel.textContent = "Creating account…";
+  setFeedback(authMessage, "Creating your account…", "info");
 
   try {
-    const { error } = await supabase.auth.signInWithOtp({
+    const { data, error } = await supabase.auth.signUp({
       email,
+      password,
       options: {
-        shouldCreateUser: true,
-        emailRedirectTo: EMAIL_REDIRECT_URL,
+        emailRedirectTo: AUTH_REDIRECT_URL,
         data: details,
       },
     });
@@ -810,35 +834,69 @@ membershipForm.addEventListener("submit", async (event) => {
       throw error;
     }
 
-    membershipSubmitLabel.textContent = "Resend verification link";
-    setFeedback(
-      authMessage,
-      `Verification email sent to ${email}. Check your inbox and spam folder, then open the newest link once to verify your address and submit your application.`,
-      "success"
-    );
+    membershipPassword.value = "";
+    if (data.session) {
+      setFeedback(authMessage, "Account created and signed in. Your application is being submitted for administrator review.", "success");
+    } else {
+      setFeedback(
+        authMessage,
+        `Account created for ${email}. Check your inbox and confirm your email if prompted. Then sign in with your password to submit your membership application for review.`,
+        "success"
+      );
+    }
   } catch (error) {
-    membershipSubmitLabel.textContent = "Apply by email";
-    setFeedback(authMessage, emailSendErrorMessage("application verification", error), "error");
-    console.error("Membership registration link failed:", error);
+    setFeedback(authMessage, authErrorMessage("Account creation", error), "error");
+    console.error("Membership account creation failed:", error);
   } finally {
     submitButton.disabled = false;
+    if (!currentUser) {
+      membershipSubmitLabel.textContent = "Create account";
+    }
   }
 });
 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const email = loginEmail.value.trim();
+  const password = loginPassword.value;
   loginSubmit.disabled = true;
-  loginSubmitLabel.textContent = "Sending…";
-  setFeedback(loginMessage, `Sending a login link to ${email}…`, "info");
+  loginSubmitLabel.textContent = "Signing in…";
+  setFeedback(loginMessage, "Signing in…", "info");
 
   try {
-    const { error } = await supabase.auth.signInWithOtp({
+    const { error } = await supabase.auth.signInWithPassword({
       email,
-      options: {
-        shouldCreateUser: false,
-        emailRedirectTo: EMAIL_REDIRECT_URL,
-      },
+      password,
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    loginPassword.value = "";
+    setFeedback(loginMessage, "");
+  } catch (error) {
+    setFeedback(loginMessage, authErrorMessage("Sign-in", error), "error");
+    console.error("Supabase password sign-in failed:", error);
+  } finally {
+    loginSubmit.disabled = false;
+    loginSubmitLabel.textContent = "Sign in";
+  }
+});
+
+passwordResetRequest.addEventListener("click", async () => {
+  if (!loginEmail.checkValidity()) {
+    loginEmail.reportValidity();
+    return;
+  }
+
+  const email = loginEmail.value.trim();
+  passwordResetRequest.disabled = true;
+  setFeedback(loginMessage, "Requesting a password reset email…", "info");
+
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: AUTH_REDIRECT_URL,
     });
 
     if (error) {
@@ -847,15 +905,38 @@ loginForm.addEventListener("submit", async (event) => {
 
     setFeedback(
       loginMessage,
-      `Login link sent to ${email}. Check your inbox and spam folder, then open the newest link once. Pending applicants cannot upload until approved.`,
+      `If an account exists for ${email}, password reset instructions will be sent. Check your inbox and spam folder.`,
       "success"
     );
   } catch (error) {
-    setFeedback(loginMessage, emailSendErrorMessage("sign-in", error), "error");
-    console.error("Supabase magic-link request failed:", error);
+    setFeedback(loginMessage, authErrorMessage("Password reset", error), "error");
+    console.error("Password reset email request failed:", error);
   } finally {
-    loginSubmit.disabled = false;
-    loginSubmitLabel.textContent = "Send login link";
+    passwordResetRequest.disabled = false;
+  }
+});
+
+passwordResetForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  passwordUpdateButton.disabled = true;
+  setFeedback(loginMessage, "Updating your password…", "info");
+
+  try {
+    const { error } = await supabase.auth.updateUser({ password: newPassword.value });
+
+    if (error) {
+      throw error;
+    }
+
+    isPasswordRecovery = false;
+    passwordResetForm.reset();
+    renderMembershipState();
+    setFeedback(loginMessage, "Password updated. You are signed in.", "success");
+  } catch (error) {
+    setFeedback(loginMessage, authErrorMessage("Password update", error), "error");
+    console.error("Password update failed:", error);
+  } finally {
+    passwordUpdateButton.disabled = false;
   }
 });
 
@@ -884,7 +965,7 @@ photoForm.addEventListener("submit", async (event) => {
   const extension = PHOTO_EXTENSIONS.get(file?.type);
 
   if (!currentUser) {
-    photoFeedback.textContent = "Sign in with an invited member account before uploading.";
+    photoFeedback.textContent = "Sign in with an approved member account before uploading.";
     return;
   }
 
@@ -918,7 +999,14 @@ photoForm.addEventListener("submit", async (event) => {
   }
 });
 
-supabase.auth.onAuthStateChange((_event, session) => {
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") {
+    isPasswordRecovery = true;
+    setFeedback(loginMessage, "Choose a new password for your account.", "info");
+  } else if (event === "SIGNED_OUT") {
+    isPasswordRecovery = false;
+  }
+
   currentUser = session?.user ?? null;
   currentProfile = null;
   isAdmin = false;

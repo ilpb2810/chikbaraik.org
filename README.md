@@ -12,7 +12,7 @@ community updates, events and contact information.
 - Community updates
 - Upcoming events
 - Supabase connection status
-- Invited-member magic-link sign-in
+- Member email/password registration and sign-in
 - Public community photo gallery with member-only uploads
 - Contact information
 
@@ -81,12 +81,17 @@ uploader's user ID.
 
 ## Membership applications
 
-Members can apply with their name, email, phone, village/town, district, state
-and an optional note. Supabase emails a verification link; after verification,
-the application is saved as `pending`. Pending and rejected accounts cannot
+Members register with a name, email, password, phone, village/town, district,
+state and an optional note. If email confirmation is enabled in Supabase Auth,
+they must confirm their address, then sign in with their email and password.
+Their application is saved as `pending`; pending and rejected accounts cannot
 upload. An administrator can approve or reject applications in the site's
-Membership applications panel. Members then sign in using the same email
-magic-link flow.
+Membership applications panel.
+
+Existing accounts created with email links may not have a password yet. On the
+sign-in form, enter the account email and choose **Forgot or need to set your
+password?** to request a reset email. This also lets members recover a lost
+password.
 
 The first administrator must sign up and verify their email, then be added to
 `public.membership_admins` once through the Supabase SQL Editor. Replace the
@@ -102,11 +107,12 @@ on conflict do nothing;
 
 Only a project administrator can bootstrap other site administrators. The
 site's admin panel and approval actions are also protected by database RLS.
-Email links always redirect to the production site:
+Email confirmation and password reset links redirect to the production site:
 `https://ilpb2810.github.io/chikbaraik.org/`. Add
 `https://ilpb2810.github.io/chikbaraik.org/**` to
 [Supabase Auth URL Configuration](https://supabase.com/dashboard/project/rodmeajkvmzqgklatmwv/auth/url-configuration).
-Even when previewing locally, email links return to the production site.
+Even when previewing locally, confirmation and reset links return to the
+production site. Password sign-in itself does not use an email link.
 
 Supabase's built-in email provider has a low send limit. Configure a trusted
 [custom SMTP provider](https://supabase.com/docs/guides/auth/auth-smtp) for

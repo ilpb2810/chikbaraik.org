@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=community-overview-5">
+    <link rel="stylesheet" href="styles.css?v=membership-password-1">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -279,8 +279,8 @@
               <span class="tag">Member access</span>
               <h3 id="member-access-title">Join the community</h3>
               <p class="member-panel-copy">
-                Apply with your details. Verify your email, then wait for an
-                administrator to approve your membership before uploading.
+                Create an account with your email and password, then apply for
+                membership. An administrator must approve you before you can upload.
               </p>
               <form class="member-form" id="membership-form">
                 <div class="member-profile-fields">
@@ -309,21 +309,34 @@
                     <textarea id="membership-note" name="membership_note" rows="3" maxlength="500"></textarea>
                   </div>
                 </div>
+                <div class="member-profile-field" id="membership-password-field">
+                  <label for="membership-password">Password</label>
+                  <input id="membership-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+                  <span class="member-field-hint">Use at least 8 characters.</span>
+                </div>
                 <label for="membership-email">Email address</label>
                 <div class="member-input-row">
                   <input id="membership-email" name="email" type="email" autocomplete="email" required>
-                  <button class="button button-primary" id="membership-submit" type="submit"><span id="membership-submit-label">Apply by email</span> <span aria-hidden="true">→</span></button>
+                  <button class="button button-primary" id="membership-submit" type="submit"><span id="membership-submit-label">Create account</span> <span aria-hidden="true">→</span></button>
                 </div>
               </form>
               <p class="member-feedback member-feedback-notice" id="member-auth-message" role="status" aria-live="polite" hidden></p>
               <form class="member-form member-login-form" id="member-login-form">
-                <label for="member-email">Already a member? Sign in with your email</label>
-                <div class="member-input-row">
-                  <input id="member-email" name="email" type="email" autocomplete="email" required>
-                  <button class="button button-outline" id="member-login-submit" type="submit"><span id="member-login-submit-label">Send login link</span> <span aria-hidden="true">→</span></button>
-                </div>
+                <label for="member-email">Already registered? Sign in with your email</label>
+                <input id="member-email" name="email" type="email" autocomplete="username" required>
+                <label for="member-password">Password</label>
+                <input id="member-password" name="password" type="password" autocomplete="current-password" required>
+                <button class="button button-outline" id="member-login-submit" type="submit"><span id="member-login-submit-label">Sign in</span> <span aria-hidden="true">→</span></button>
+                <button class="text-link member-password-reset-request" id="member-password-reset-request" type="button">Forgot or need to set your password?</button>
               </form>
               <p class="member-feedback member-feedback-notice" id="member-login-message" role="status" aria-live="polite" hidden></p>
+              <form class="member-form" id="member-password-reset-form" hidden>
+                <p class="member-panel-copy">Choose a new password for your account.</p>
+                <label for="member-new-password">New password</label>
+                <input id="member-new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required>
+                <span class="member-field-hint">Use at least 8 characters.</span>
+                <button class="button button-primary" id="member-password-update" type="submit">Update password</button>
+              </form>
               <div class="member-session" id="member-session" hidden>
                 <p>Signed in as <strong id="member-email-address"></strong></p>
                 <p class="member-feedback" id="membership-status" role="status" aria-live="polite"></p>
@@ -344,7 +357,7 @@
                 <button class="button button-primary" type="submit">Upload photo <span aria-hidden="true">↑</span></button>
               </form>
               <p class="member-feedback" id="photo-feedback" role="status" aria-live="polite">
-                Sign in with an invited member account to upload.
+                Sign in and receive membership approval to upload.
               </p>
               <div class="photo-gallery" id="photo-gallery" aria-live="polite"></div>
             </section>
@@ -412,6 +425,6 @@
         <span>New Delhi, India</span>
       </div>
     </footer>
-    <script type="module" src="supabase.js?v=community-overview-5"></script>
+    <script type="module" src="supabase.js?v=membership-password-1"></script>
   </body>
 </html>
