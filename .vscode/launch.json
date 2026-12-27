@@ -11,6 +11,12 @@
             "webRoot": "${workspaceFolder}"
         },
         {
+            "name": "Attach to Integrated Browser",
+            "request": "attach",
+            "type": "editor-browser",
+            "webRoot": "${workspaceFolder}"
+        },
+        {
             "name": "Attach to Edge",
             "port": 9222,
             "request": "attach",
