@@ -290,18 +290,30 @@
               </p>
               <form class="member-form" id="membership-form">
                 <div class="member-profile-fields">
-                  <label for="membership-full-name">Full name</label>
-                  <input id="membership-full-name" name="full_name" autocomplete="name" required>
-                  <label for="membership-phone">Phone number</label>
-                  <input id="membership-phone" name="phone" type="tel" autocomplete="tel" required>
-                  <label for="membership-village">Village / town</label>
-                  <input id="membership-village" name="village" autocomplete="address-level3" required>
-                  <label for="membership-district">District</label>
-                  <input id="membership-district" name="district" autocomplete="address-level2" required>
-                  <label for="membership-state">State</label>
-                  <input id="membership-state" name="state" autocomplete="address-level1" required>
-                  <label for="membership-note">Note <span>(optional)</span></label>
-                  <textarea id="membership-note" name="membership_note" rows="3" maxlength="500"></textarea>
+                  <div class="member-profile-field">
+                    <label for="membership-full-name">Full name</label>
+                    <input id="membership-full-name" name="full_name" autocomplete="name" required>
+                  </div>
+                  <div class="member-profile-field">
+                    <label for="membership-phone">Phone number</label>
+                    <input id="membership-phone" name="phone" type="tel" autocomplete="tel" required>
+                  </div>
+                  <div class="member-profile-field">
+                    <label for="membership-village">Village / town</label>
+                    <input id="membership-village" name="village" autocomplete="address-level3" required>
+                  </div>
+                  <div class="member-profile-field">
+                    <label for="membership-district">District</label>
+                    <input id="membership-district" name="district" autocomplete="address-level2" required>
+                  </div>
+                  <div class="member-profile-field">
+                    <label for="membership-state">State</label>
+                    <input id="membership-state" name="state" autocomplete="address-level1" required>
+                  </div>
+                  <div class="member-profile-field member-profile-field-note">
+                    <label for="membership-note">Note <span>(optional)</span></label>
+                    <textarea id="membership-note" name="membership_note" rows="3" maxlength="500"></textarea>
+                  </div>
                 </div>
                 <label for="membership-email">Email address</label>
                 <div class="member-input-row">
