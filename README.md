@@ -61,7 +61,8 @@ chikbaraik.org/
 │       ├── 20261227071000_add_membership_approval.sql
 │       ├── 20261227090642_create_community_overview.sql
 │       ├── 20261227203726_create_community_albums.sql
-│       └── 20261227203802_fix_community_video_insert_policy.sql
+│       ├── 20261227203802_fix_community_video_insert_policy.sql
+│       └── 20261227205019_hide_empty_community_albums.sql
 └── README.md
 ```
 
@@ -77,8 +78,10 @@ readable through an RLS policy for the `anon` role. Remove the table and its
 connection check when they are no longer needed.
 
 The gallery groups public media into member-owned themed albums. The
-`community_albums` and `community_album_items` tables allow public reads; only
-approved members can create their albums or add items to them. The public
+`community_albums` and `community_album_items` tables allow public reads of
+shared albums; only each album's owner can read an empty draft. An album is
+shared when its first photo or video is added. Only approved members can
+create albums or add items to them. The public
 `community-photos` bucket stores JPEG, PNG and WebP images up to 10 MB. Members
 can add up to 20 photos per batch; storage paths begin with the uploader's user
 ID, and failed indexing attempts are cleaned up using the uploader-only delete
@@ -148,8 +151,8 @@ npx supabase migration repair 20261227071000 --status applied --remote
 ```
 
 Do not apply those migrations again; their tables and policies already exist.
-The gallery migrations are recorded remotely as versions `20261227203726`
-and `20261227203802`.
+The gallery migrations are recorded remotely as versions `20261227203726`,
+`20261227203802` and `20261227205019`.
 
 An Edge Function is not included yet; its purpose is still to be defined.
 

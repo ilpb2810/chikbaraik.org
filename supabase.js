@@ -969,9 +969,21 @@ async function loadCommunityGallery() {
       itemsByAlbum.get(item.album_id)?.push(item);
     }
 
-    photoFeedback.textContent = `${albums.length} themed album${albums.length === 1 ? "" : "s"} shared by the community.`;
+    const publishedAlbums = albums.filter((album) => itemsByAlbum.get(album.id).length > 0);
+    const ownDrafts = albums.filter(
+      (album) => album.owner_id === currentUser?.id && itemsByAlbum.get(album.id).length === 0
+    );
 
-    for (const album of albums) {
+    if (publishedAlbums.length === 0) {
+      photoFeedback.textContent = ownDrafts.length > 0
+        ? "Your album draft is not public yet. Add a photo or video to share it."
+        : "No themed albums have been shared yet.";
+      return;
+    }
+
+    photoFeedback.textContent = `${publishedAlbums.length} themed album${publishedAlbums.length === 1 ? "" : "s"} shared by the community.`;
+
+    for (const album of publishedAlbums) {
       const section = document.createElement("section");
       const heading = document.createElement("h4");
       const albumItems = document.createElement("div");
@@ -981,16 +993,10 @@ async function loadCommunityGallery() {
       heading.textContent = album.title;
       albumItems.className = "community-photo-album-items";
 
-      if (albumMedia.length === 0) {
-        const emptyMessage = document.createElement("p");
-        emptyMessage.textContent = "This album has no photos or videos yet.";
-        albumItems.append(emptyMessage);
-      } else {
-        for (const item of albumMedia) {
-          const figure = createCommunityMediaFigure(item, album.title);
-          if (figure) {
-            albumItems.append(figure);
-          }
+      for (const item of albumMedia) {
+        const figure = createCommunityMediaFigure(item, album.title);
+        if (figure) {
+          albumItems.append(figure);
         }
       }
 
