@@ -9,10 +9,6 @@ const PHOTO_EXTENSIONS = new Map([
   ["image/png", "png"],
   ["image/webp", "webp"],
 ]);
-const card = document.querySelector(".supabase-status-card");
-const status = document.querySelector("#supabase-status");
-const message = document.querySelector("#supabase-message");
-const results = document.querySelector("#supabase-results");
 const membershipForm = document.querySelector("#membership-form");
 const membershipEmail = document.querySelector("#membership-email");
 const membershipPasswordField = document.querySelector("#membership-password-field");
@@ -100,43 +96,6 @@ function authErrorMessage(action, error) {
   }
 
   return localized("{action} failed: {error}", { action: localized(action), error: error.message });
-}
-
-try {
-  const { data, error } = await supabase
-    .from("todos")
-    .select("title")
-    .limit(5);
-
-  if (error) {
-    throw error;
-  }
-
-  card.dataset.state = "connected";
-  setLocalizedText(status, "Connected to Supabase");
-  setLocalizedText(
-    message,
-    data.length === 1
-      ? "Read {count} sample record from the database."
-      : "Read {count} sample records from the database.",
-    { count: data.length }
-  );
-
-  for (const row of data) {
-    const item = document.createElement("li");
-    if (row.title === "Supabase connection is working") {
-      setLocalizedText(item, row.title);
-    } else {
-      item.textContent = row.title;
-      item.dataset.noTranslate = "";
-    }
-    results.append(item);
-  }
-} catch (error) {
-  card.dataset.state = "error";
-  setLocalizedText(status, "Connection could not be verified");
-  setLocalizedText(message, "Database connection error: {error}", { error: error.message });
-  console.error("Supabase connection check failed:", error);
 }
 
 function addContactLink(label, value, href, openInNewTab = false) {

@@ -1346,79 +1346,6 @@ h2 {
   font-size: 9px;
 }
 
-.supabase-section {
-  background: #f0eee5;
-}
-
-.supabase-grid {
-  display: grid;
-  grid-template-columns: .9fr 1.1fr;
-  gap: 85px;
-  align-items: center;
-}
-
-.supabase-description {
-  max-width: 390px;
-  margin: 20px 0 0;
-  color: var(--ink-soft);
-  font-size: 13px;
-}
-
-.supabase-status-card {
-  min-height: 180px;
-  padding: 30px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-}
-
-.connection-status {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin: 0 0 8px;
-  font-family: var(--serif);
-  font-size: 22px;
-}
-
-.connection-status::before {
-  width: 9px;
-  height: 9px;
-  flex: 0 0 9px;
-  border-radius: 50%;
-  background: var(--yellow);
-  content: "";
-}
-
-.supabase-status-card[data-state="connected"] .connection-status::before {
-  background: #527a53;
-}
-
-.supabase-status-card[data-state="error"] .connection-status::before {
-  background: var(--orange);
-}
-
-.connection-message {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
-.connection-results {
-  display: grid;
-  gap: 7px;
-  margin: 18px 0 0;
-  padding: 15px 0 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-}
-
-.connection-results li {
-  color: var(--green);
-  font-family: var(--serif);
-  font-size: 16px;
-}
-
 .member-section {
   background: var(--paper);
 }
@@ -1865,8 +1792,7 @@ h2 {
   .intro-grid,
   .heritage-grid,
   .events-grid,
-  .contact-inner,
-  .supabase-grid {
+  .contact-inner {
     gap: 55px;
   }
 
@@ -2029,8 +1955,7 @@ h2 {
   .intro-grid,
   .heritage-grid,
   .events-grid,
-  .contact-inner,
-  .supabase-grid {
+  .contact-inner {
     grid-template-columns: 1fr;
     gap: 32px;
   }
