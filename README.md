@@ -15,6 +15,7 @@ community updates, events and contact information.
 - Member email/password registration and sign-in
 - Public themed community albums with member photo uploads and video links
 - Contact information
+- English and Hindi website interface
 
 The public site is implemented as one page with anchor navigation, with
 separate static pages for administrator tasks:
@@ -22,6 +23,7 @@ separate static pages for administrator tasks:
 - `index.html` contains the page structure and content.
 - `membership-admin.html` contains the administrator application review page.
 - `community-editor.html` contains the community overview editor.
+- `i18n.js` contains English/Hindi translations and remembers the visitor's language.
 - `styles.css` contains the visual design and responsive layouts.
 - `supabase-client.js` configures the browser Supabase client.
 - `supabase.js` connects the public page to Supabase Auth, data and Storage.
@@ -57,6 +59,7 @@ chikbaraik.org/
 ├── index.html
 ├── membership-admin.html
 ├── community-editor.html
+├── i18n.js
 ├── styles.css
 ├── supabase-client.js
 ├── supabase.js
@@ -77,9 +80,27 @@ chikbaraik.org/
 │       ├── 20261227203726_create_community_albums.sql
 │       ├── 20261227203802_fix_community_video_insert_policy.sql
 │       ├── 20261227205019_hide_empty_community_albums.sql
-│       └── 20261228020000_add_membership_notification_tracking.sql
+│       ├── 20261228020000_add_membership_notification_tracking.sql
+│       └── 20261228030000_add_hindi_community_overview.sql
 └── README.md
 ```
+
+## Languages
+
+English is shown by default. Visitors can choose English or हिन्दी from the
+language menu; the choice is remembered in that browser and also applies on
+the membership and administrator pages. The admin community editor can store
+English and Hindi headings and text independently. If Hindi overview text has
+not been entered, that section falls back to English. Member-written album
+titles and captions, along with contact values, are displayed as submitted
+rather than automatically translated.
+
+The Hindi overview fields require the
+`20261228030000_add_hindi_community_overview.sql` migration. The frontend
+continues to show the existing English overview if those columns are not yet
+available; the Hindi fields in the editor stay disabled until the migration
+is applied. The migration is local only and has not been applied to the
+hosted project.
 
 ## Supabase configuration
 

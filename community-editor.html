@@ -8,8 +8,8 @@
     <title>Community editor | All India Chik Baraik Welfare Association</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=admin-pages-1">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=localization-1">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -27,6 +27,13 @@
             <a href="./community-editor.html" aria-current="page">Community editor</a>
           </div>
         </nav>
+        <div class="language-picker">
+          <label for="site-language">Language</label>
+          <select id="site-language" aria-label="Choose language">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+        </div>
         <div class="header-account" id="admin-account-panel" hidden>
           <span id="admin-welcome"></span>
           <button class="button button-outline" id="admin-sign-out" type="button">Sign out</button>
@@ -48,7 +55,7 @@
         <section class="admin-panel admin-page-content" id="admin-page-content" aria-labelledby="community-editor-title" hidden>
           <h2 id="community-editor-title">Edit overview sections</h2>
           <p class="member-feedback" id="community-editor-message" role="status" aria-live="polite">Loading community information…</p>
-          <div class="community-overview-editor" id="community-overview-editor"></div>
+          <div class="community-overview-editor" id="community-overview-editor" data-no-translate></div>
         </section>
       </div>
     </main>
@@ -59,6 +66,6 @@
         <span>Administrator tools</span>
       </div>
     </footer>
-    <script type="module" src="community-editor.js?v=admin-pages-1"></script>
+    <script type="module" src="community-editor.js?v=localization-1"></script>
   </body>
 </html>

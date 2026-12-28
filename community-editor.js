@@ -1,4 +1,5 @@
 import { supabase } from "./supabase-client.js";
+import { localized, setLocalizedText } from "./i18n.js";
 import { bindAdminSignOut, requireAdminAccess, setFeedback } from "./admin-common.js";
 
 const accessStatus = document.querySelector("#admin-access-status");
@@ -11,6 +12,7 @@ const signOutButton = document.querySelector("#admin-sign-out");
 const editorMessage = document.querySelector("#community-editor-message");
 const communityOverviewEditor = document.querySelector("#community-overview-editor");
 let communityOverviewSections = [];
+let hindiColumnsAvailable = true;
 
 function createCommunityOverviewEditor(section, index) {
   const form = document.createElement("form");
@@ -18,6 +20,11 @@ function createCommunityOverviewEditor(section, index) {
   const titleInput = document.createElement("input");
   const bodyLabel = document.createElement("label");
   const bodyInput = document.createElement("textarea");
+  const titleHiLabel = document.createElement("label");
+  const titleHiInput = document.createElement("input");
+  const bodyHiLabel = document.createElement("label");
+  const bodyHiInput = document.createElement("textarea");
+  const hindiFieldsNote = document.createElement("p");
   const sourcesLabel = document.createElement("label");
   const sourcesInput = document.createElement("textarea");
   const saveButton = document.createElement("button");
@@ -28,7 +35,7 @@ function createCommunityOverviewEditor(section, index) {
 
   form.className = "community-overview-editor-form";
   titleLabel.htmlFor = titleId;
-  titleLabel.textContent = "Section heading";
+  setLocalizedText(titleLabel, "Section heading (English)");
   titleInput.id = titleId;
   titleInput.className = "community-overview-editor-input";
   titleInput.required = true;
@@ -36,15 +43,34 @@ function createCommunityOverviewEditor(section, index) {
   titleInput.value = section.title;
 
   bodyLabel.htmlFor = bodyId;
-  bodyLabel.textContent = "Section text";
+  setLocalizedText(bodyLabel, "Section text (English)");
   bodyInput.id = bodyId;
   bodyInput.className = "community-overview-editor-input";
   bodyInput.rows = 5;
   bodyInput.required = true;
   bodyInput.value = section.body;
 
+  titleHiLabel.htmlFor = `community-overview-title-hi-${index}`;
+  setLocalizedText(titleHiLabel, "Hindi heading (optional)");
+  titleHiInput.id = `community-overview-title-hi-${index}`;
+  titleHiInput.className = "community-overview-editor-input";
+  titleHiInput.maxLength = 120;
+  titleHiInput.value = section.title_hi ?? "";
+  titleHiInput.disabled = !hindiColumnsAvailable;
+
+  bodyHiLabel.htmlFor = `community-overview-body-hi-${index}`;
+  setLocalizedText(bodyHiLabel, "Hindi text (optional)");
+  bodyHiInput.id = `community-overview-body-hi-${index}`;
+  bodyHiInput.className = "community-overview-editor-input";
+  bodyHiInput.rows = 5;
+  bodyHiInput.value = section.body_hi ?? "";
+  bodyHiInput.disabled = !hindiColumnsAvailable;
+  hindiFieldsNote.className = "member-feedback";
+  setLocalizedText(hindiFieldsNote, "Hindi overview fields are unavailable until the Supabase migration is applied.");
+  hindiFieldsNote.hidden = hindiColumnsAvailable;
+
   sourcesLabel.htmlFor = sourcesId;
-  sourcesLabel.textContent = "Source URLs (one HTTPS URL per line)";
+  setLocalizedText(sourcesLabel, "Source URLs (one HTTPS URL per line)");
   sourcesInput.id = sourcesId;
   sourcesInput.className = "community-overview-editor-input";
   sourcesInput.rows = 2;
@@ -52,7 +78,7 @@ function createCommunityOverviewEditor(section, index) {
 
   saveButton.className = "button button-primary";
   saveButton.type = "submit";
-  saveButton.textContent = "Save section";
+  setLocalizedText(saveButton, "Save section");
   feedback.className = "member-feedback";
   feedback.setAttribute("role", "status");
   feedback.setAttribute("aria-live", "polite");
@@ -63,6 +89,11 @@ function createCommunityOverviewEditor(section, index) {
     titleInput,
     bodyLabel,
     bodyInput,
+    titleHiLabel,
+    titleHiInput,
+    hindiFieldsNote,
+    bodyHiLabel,
+    bodyHiInput,
     sourcesLabel,
     sourcesInput,
     saveButton,
@@ -73,6 +104,8 @@ function createCommunityOverviewEditor(section, index) {
     event.preventDefault();
     const title = titleInput.value.trim();
     const body = bodyInput.value.trim();
+    const titleHi = titleHiInput.value.trim();
+    const bodyHi = bodyHiInput.value.trim();
     const sourceUrls = sourcesInput.value
       .split(/\r?\n/)
       .map((value) => value.trim())
@@ -80,6 +113,11 @@ function createCommunityOverviewEditor(section, index) {
 
     if (!title || !body) {
       setFeedback(feedback, "Enter both a heading and section text.", "error");
+      return;
+    }
+
+    if (hindiColumnsAvailable && Boolean(titleHi) !== Boolean(bodyHi)) {
+      setFeedback(feedback, "Provide both Hindi heading and Hindi text, or leave both blank.", "error");
       return;
     }
 
@@ -96,15 +134,24 @@ function createCommunityOverviewEditor(section, index) {
     }
 
     saveButton.disabled = true;
-    saveButton.textContent = "Saving…";
+    setLocalizedText(saveButton, "Saving…");
     setFeedback(feedback, "Saving this section…");
 
     try {
+      const update = { title, body, source_urls: sourceUrls };
+      if (hindiColumnsAvailable) {
+        update.title_hi = titleHi || null;
+        update.body_hi = bodyHi || null;
+      }
+
+      const selectColumns = hindiColumnsAvailable
+        ? "section_key, title, body, title_hi, body_hi, source_urls, display_order, updated_at"
+        : "section_key, title, body, source_urls, display_order, updated_at";
       const { data, error } = await supabase
         .from("community_overview_sections")
-        .update({ title, body, source_urls: sourceUrls })
+        .update(update)
         .eq("section_key", section.section_key)
-        .select("section_key, title, body, source_urls, display_order, updated_at")
+        .select(selectColumns)
         .maybeSingle();
 
       if (error) {
@@ -123,11 +170,11 @@ function createCommunityOverviewEditor(section, index) {
       setFeedback(feedback, "Saved. This section is now public.", "success");
       setFeedback(editorMessage, "Community information saved. Refresh the public page to see the changes.", "success");
     } catch (error) {
-      setFeedback(feedback, `This section could not be saved: ${error.message}`, "error");
+      setFeedback(feedback, localized("This section could not be saved: {error}", { error: error.message }), "error");
       console.error("Community overview section could not be saved:", error);
     } finally {
       saveButton.disabled = false;
-      saveButton.textContent = "Save section";
+      setLocalizedText(saveButton, "Save section");
     }
   });
 
@@ -139,10 +186,23 @@ async function loadCommunityOverviewEditor() {
   setFeedback(editorMessage, "Loading community information…");
 
   try {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("community_overview_sections")
-      .select("section_key, title, body, source_urls, display_order, updated_at")
+      .select("section_key, title, body, title_hi, body_hi, source_urls, display_order, updated_at")
       .order("display_order", { ascending: true });
+
+    if (error?.code === "42703" && /title_hi|body_hi/.test(error.message)) {
+      hindiColumnsAvailable = false;
+      const fallback = await supabase
+        .from("community_overview_sections")
+        .select("section_key, title, body, source_urls, display_order, updated_at")
+        .order("display_order", { ascending: true });
+      if (fallback.error) {
+        throw fallback.error;
+      }
+      data = fallback.data.map((section) => ({ ...section, title_hi: null, body_hi: null }));
+      error = null;
+    }
 
     if (error) {
       throw error;
@@ -160,7 +220,7 @@ async function loadCommunityOverviewEditor() {
     });
     setFeedback(editorMessage, "Edit a section and save it to publish changes.", "info");
   } catch (error) {
-    setFeedback(editorMessage, `Community information could not be loaded: ${error.message}`, "error");
+    setFeedback(editorMessage, localized("Community information could not be loaded: {error}", { error: error.message }), "error");
     console.error("Community overview editor could not be loaded:", error);
   }
 }
@@ -180,6 +240,6 @@ try {
     await loadCommunityOverviewEditor();
   }
 } catch (error) {
-  setFeedback(accessStatus, `Administrator access could not be verified: ${error.message}`, "error");
+  setFeedback(accessStatus, localized("Administrator access could not be verified: {error}", { error: error.message }), "error");
   console.error("Administrator access check failed:", error);
 }

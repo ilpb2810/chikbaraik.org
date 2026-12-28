@@ -11,8 +11,8 @@
     <title>All India Chik Baraik Welfare Association</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=admin-pages-1">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=localization-1">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -30,6 +30,13 @@
           <a href="#events">Events</a>
           <a class="nav-cta" href="#contact">Get in touch <span aria-hidden="true">↗</span></a>
         </nav>
+        <div class="language-picker">
+          <label for="site-language">Language</label>
+          <select id="site-language" aria-label="Choose language">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+        </div>
         <div class="header-account" id="header-account" hidden>
           <span class="header-welcome" id="header-welcome"></span>
           <a id="header-membership-admin" href="./membership-admin.html" hidden>Review applications</a>
@@ -154,14 +161,14 @@
           </div>
           <div class="heritage-copy">
             <p class="eyebrow"><span class="eyebrow-line"></span> Community · Heritage · Culture</p>
-            <h2 id="community-overview-heading">The Chik Baraik community.</h2>
+            <h2 id="community-overview-heading" data-no-translate>The Chik Baraik community.</h2>
             <p class="community-overview-status" id="community-overview-status" role="status" aria-live="polite">
               Loading the community overview…
             </p>
-            <div class="community-overview-intro" id="community-overview-intro"></div>
+            <div class="community-overview-intro" id="community-overview-intro" data-no-translate></div>
           </div>
         </div>
-        <div class="container community-overview-topics" id="community-overview-topics" aria-label="Community overview topics"></div>
+        <div class="container community-overview-topics" id="community-overview-topics" aria-label="Community overview topics" data-no-translate></div>
       </section>
 
       <section class="updates-section section-pad" id="updates">
@@ -268,7 +275,7 @@
             <p class="connection-message" id="supabase-message">
               Checking the database connection.
             </p>
-            <ul class="connection-results" id="supabase-results"></ul>
+            <ul class="connection-results" id="supabase-results" data-no-translate></ul>
           </div>
         </div>
       </section>
@@ -364,7 +371,7 @@
               <p class="member-feedback" id="community-album-feedback" role="status" aria-live="polite"></p>
               <form class="photo-upload-form" id="photo-upload-form" hidden>
                 <label for="community-photo-album">Add photos to album</label>
-                <select id="community-photo-album" name="album_id" required></select>
+                <select id="community-photo-album" name="album_id" required data-no-translate></select>
                 <label for="community-photo">Choose photos</label>
                 <input id="community-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
                 <span class="member-field-hint">Choose up to 20 JPEG, PNG or WebP images, no larger than 10 MB each.</span>
@@ -375,7 +382,7 @@
               <p class="member-feedback" id="photo-upload-feedback" role="status" aria-live="polite"></p>
               <form class="photo-upload-form" id="community-video-form" hidden>
                 <label for="community-video-album">Add a video link to album</label>
-                <select id="community-video-album" name="album_id" required></select>
+                <select id="community-video-album" name="album_id" required data-no-translate></select>
                 <label for="community-video-url">Public video link</label>
                 <input id="community-video-url" name="video_url" type="url" placeholder="YouTube, Vimeo, Facebook or Instagram URL" required>
                 <span class="member-field-hint">Public videos and posts only; the provider may block some embeds.</span>
@@ -385,7 +392,7 @@
               </form>
               <p class="member-feedback" id="community-video-feedback" role="status" aria-live="polite"></p>
               <p class="member-feedback" id="photo-feedback" role="status" aria-live="polite">Loading community albums…</p>
-              <div class="photo-gallery" id="photo-gallery" aria-live="polite"></div>
+              <div class="photo-gallery" id="photo-gallery" aria-live="polite" data-no-translate></div>
             </section>
           </div>
         </div>
@@ -406,7 +413,7 @@
             <p class="contact-status" id="contact-status" role="status" aria-live="polite">
               Loading contact details…
             </p>
-            <ul class="contact-details" id="contact-details" aria-label="Association contact details"></ul>
+            <ul class="contact-details" id="contact-details" aria-label="Association contact details" data-no-translate></ul>
           </div>
           <span class="contact-decoration" aria-hidden="true">✳</span>
         </div>
@@ -432,6 +439,6 @@
         <span>New Delhi, India</span>
       </div>
     </footer>
-    <script type="module" src="supabase.js?v=admin-pages-1"></script>
+    <script type="module" src="supabase.js?v=localization-1"></script>
   </body>
 </html>

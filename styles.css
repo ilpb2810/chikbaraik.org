@@ -149,6 +149,33 @@ a:focus-visible {
   font-weight: 600;
 }
 
+.language-picker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.language-picker select {
+  padding: 7px 24px 7px 9px;
+  border: 1px solid rgba(47, 84, 63, .35);
+  border-radius: 2px;
+  color: var(--green-dark);
+  background: var(--paper);
+  font: inherit;
+}
+
+html[lang="hi"] {
+  --serif: "Noto Sans Devanagari", sans-serif;
+  --sans: "Noto Sans Devanagari", Arial, sans-serif;
+}
+
+html[lang="hi"] body {
+  line-height: 1.85;
+}
+
 .main-nav > a:not(.nav-cta),
 .footer-nav a {
   transition: color .2s ease;
@@ -1902,6 +1929,10 @@ h2 {
     flex-wrap: wrap;
     gap: 8px 14px;
     padding-bottom: 0;
+  }
+
+  .language-picker {
+    align-self: flex-start;
   }
 
   .nav-cta {

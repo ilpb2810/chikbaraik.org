@@ -1,4 +1,5 @@
 import { AUTH_REDIRECT_URL, supabase } from "./supabase-client.js";
+import { getLanguage, localized, setLocalizedAttribute, setLocalizedText, t } from "./i18n.js";
 
 const PHOTO_BUCKET = "community-photos";
 const PHOTO_LIMIT_BYTES = 10 * 1024 * 1024;
@@ -69,31 +70,36 @@ let membershipLoading = false;
 let isPasswordRecovery = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
 let communityAlbums = [];
 let communityOverviewSections = [];
+let communityOverviewLoadId = 0;
 
-function setFeedback(element, text, state = "info") {
-  element.textContent = text;
+function setFeedback(element, message, state = "info") {
+  const { key, values = {} } = typeof message === "string" ? localized(message) : message;
+  setLocalizedText(element, key, values);
   element.dataset.state = state;
-  element.hidden = !text;
+  element.hidden = !key;
 }
 
 function authErrorMessage(action, error) {
   if (error?.code === "over_email_send_rate_limit") {
-    return `Supabase temporarily limited outgoing email for ${action}. Wait before trying again. For reliable delivery, the project needs a custom SMTP provider.`;
+    return localized(
+      "Supabase temporarily limited outgoing email for {action}. Wait before trying again. For reliable delivery, the project needs a custom SMTP provider.",
+      { action: localized(action) }
+    );
   }
 
   if (error?.code === "invalid_credentials") {
-    return "Email or password is incorrect.";
+    return localized("Email or password is incorrect.");
   }
 
   if (error?.code === "email_not_confirmed") {
-    return "Confirm your email address using the message sent when you registered, then sign in again.";
+    return localized("Confirm your email address using the message sent when you registered, then sign in again.");
   }
 
   if (error?.code === "user_already_exists") {
-    return "An account already exists for this email. Sign in or use the password reset option.";
+    return localized("An account already exists for this email. Sign in or use the password reset option.");
   }
 
-  return `${action} failed: ${error.message}`;
+  return localized("{action} failed: {error}", { action: localized(action), error: error.message });
 }
 
 try {
@@ -107,18 +113,29 @@ try {
   }
 
   card.dataset.state = "connected";
-  status.textContent = "Connected to Supabase";
-  message.textContent = `Read ${data.length} sample record${data.length === 1 ? "" : "s"} from the database.`;
+  setLocalizedText(status, "Connected to Supabase");
+  setLocalizedText(
+    message,
+    data.length === 1
+      ? "Read {count} sample record from the database."
+      : "Read {count} sample records from the database.",
+    { count: data.length }
+  );
 
   for (const row of data) {
     const item = document.createElement("li");
-    item.textContent = row.title;
+    if (row.title === "Supabase connection is working") {
+      setLocalizedText(item, row.title);
+    } else {
+      item.textContent = row.title;
+      item.dataset.noTranslate = "";
+    }
     results.append(item);
   }
 } catch (error) {
   card.dataset.state = "error";
-  status.textContent = "Connection could not be verified";
-  message.textContent = error.message;
+  setLocalizedText(status, "Connection could not be verified");
+  setLocalizedText(message, "Database connection error: {error}", { error: error.message });
   console.error("Supabase connection check failed:", error);
 }
 
@@ -137,7 +154,7 @@ function addContactLink(label, value, href, openInNewTab = false) {
     link.rel = "noopener noreferrer";
   }
 
-  link.setAttribute("aria-label", `${label}: ${value}`);
+  setLocalizedAttribute(link, "aria-label", `${label}: {value}`, { value });
   item.append(link);
   contactDetails.append(item);
 }
@@ -168,7 +185,7 @@ async function loadContactDetails() {
     }
 
     if (!data) {
-      contactStatus.textContent = "Association contact details have not been published yet.";
+      setLocalizedText(contactStatus, "Association contact details have not been published yet.");
       return;
     }
 
@@ -204,11 +221,14 @@ async function loadContactDetails() {
 
     addContactAddress(typeof data.address === "string" ? data.address.trim() : "");
 
-    contactStatus.textContent = contactDetails.childElementCount
-      ? "Choose a contact option below."
-      : "Association contact details have not been published yet.";
+    setLocalizedText(
+      contactStatus,
+      contactDetails.childElementCount
+        ? "Choose a contact option below."
+        : "Association contact details have not been published yet."
+    );
   } catch (error) {
-    contactStatus.textContent = "Contact details could not be loaded. Please try again later.";
+    setLocalizedText(contactStatus, "Contact details could not be loaded. Please try again later.");
     console.error("Association contact details could not be loaded:", error);
   }
 }
@@ -235,7 +255,7 @@ function appendOverviewSources(container, sourceUrls) {
     ["joshuaproject.net", "Joshua Project"],
   ]);
   sources.className = "community-overview-sources";
-  label.textContent = "Sources: ";
+  label.textContent = t("Sources: ");
   sources.append(label);
 
   for (const value of sourceUrls) {
@@ -274,8 +294,14 @@ function renderCommunityOverview(sections) {
     return;
   }
 
-  communityOverviewHeading.textContent = introduction.title;
-  appendOverviewParagraphs(communityOverviewIntro, introduction.body);
+  const language = getLanguage();
+  communityOverviewHeading.textContent = language === "hi"
+    ? introduction.title_hi || introduction.title
+    : introduction.title;
+  appendOverviewParagraphs(
+    communityOverviewIntro,
+    language === "hi" ? introduction.body_hi || introduction.body : introduction.body
+  );
   appendOverviewSources(communityOverviewIntro, introduction.source_urls);
 
   for (const section of sections) {
@@ -287,9 +313,9 @@ function renderCommunityOverview(sections) {
     const summary = document.createElement("summary");
     const content = document.createElement("div");
     topic.className = "community-overview-topic";
-    summary.textContent = section.title;
+    summary.textContent = language === "hi" ? section.title_hi || section.title : section.title;
     content.className = "community-overview-topic-content";
-    appendOverviewParagraphs(content, section.body);
+    appendOverviewParagraphs(content, language === "hi" ? section.body_hi || section.body : section.body);
     appendOverviewSources(content, section.source_urls);
     topic.append(summary, content);
     communityOverviewTopics.append(topic);
@@ -299,14 +325,35 @@ function renderCommunityOverview(sections) {
 }
 
 async function loadCommunityOverview() {
+  const loadId = ++communityOverviewLoadId;
   try {
-    const { data, error } = await supabase
+    const includeHindi = getLanguage() === "hi";
+    let { data, error } = await supabase
       .from("community_overview_sections")
-      .select("section_key, title, body, source_urls, display_order, updated_at")
+      .select(
+        includeHindi
+          ? "section_key, title, body, title_hi, body_hi, source_urls, display_order, updated_at"
+          : "section_key, title, body, source_urls, display_order, updated_at"
+      )
       .order("display_order", { ascending: true });
+
+    if (includeHindi && error?.code === "42703" && /title_hi|body_hi/.test(error.message)) {
+      const fallback = await supabase
+        .from("community_overview_sections")
+        .select("section_key, title, body, source_urls, display_order, updated_at")
+        .order("display_order", { ascending: true });
+      if (fallback.error) {
+        throw fallback.error;
+      }
+      data = fallback.data.map((section) => ({ ...section, title_hi: null, body_hi: null }));
+      error = null;
+    }
 
     if (error) {
       throw error;
+    }
+    if (loadId !== communityOverviewLoadId) {
+      return;
     }
 
     if (data.length === 0) {
@@ -320,6 +367,9 @@ async function loadCommunityOverview() {
     communityOverviewSections = data;
     renderCommunityOverview(communityOverviewSections);
   } catch (error) {
+    if (loadId !== communityOverviewLoadId) {
+      return;
+    }
     setFeedback(communityOverviewStatus, "The community overview could not be loaded. Please try again later.", "error");
     console.error("Community overview could not be loaded:", error);
   }
@@ -330,7 +380,7 @@ function updateAlbumSelect(select, albums) {
   const placeholder = document.createElement("option");
   placeholder.value = "";
   placeholder.disabled = true;
-  placeholder.textContent = albums.length ? "Choose an album" : "Create an album first";
+  placeholder.textContent = t(albums.length ? "Choose an album" : "Create an album first");
   select.replaceChildren(placeholder);
 
   for (const album of albums) {
@@ -452,7 +502,7 @@ function parseCommunityVideoLink(value) {
   return null;
 }
 
-function renderMembershipState() {
+function renderMembershipState(updateAlbumControls = true) {
   const signedIn = Boolean(currentUser);
   const approved = currentProfile?.status === "approved";
   const metadataName = typeof currentUser?.user_metadata?.full_name === "string"
@@ -467,7 +517,7 @@ function renderMembershipState() {
   membershipEmail.disabled = signedIn;
   membershipPasswordField.hidden = signedIn;
   membershipPassword.required = !signedIn;
-  membershipSubmitLabel.textContent = signedIn ? "Submit application" : "Create account";
+  setLocalizedText(membershipSubmitLabel, signedIn ? "Submit application" : "Create account");
   if (signedIn && !membershipEmail.value) {
     membershipEmail.value = currentUser.email ?? "";
   }
@@ -476,23 +526,29 @@ function renderMembershipState() {
   memberSession.hidden = !signedIn || isPasswordRecovery;
   memberEmail.textContent = currentUser?.email ?? "";
   headerAccount.hidden = !signedIn || isPasswordRecovery;
-  headerWelcome.textContent = signedIn ? `Hello, ${greetingName}` : "";
+  setLocalizedText(
+    headerWelcome,
+    signedIn ? "Hello, {name}" : "",
+    signedIn ? { name: greetingName } : {}
+  );
   headerMembershipAdmin.hidden = !signedIn || !isAdmin;
   headerCommunityEditor.hidden = !signedIn || !isAdmin;
 
   if (!signedIn) {
-    membershipStatus.textContent = "";
+    setLocalizedText(membershipStatus, "");
   } else if (!currentProfile) {
-    membershipStatus.textContent = "Complete your membership application below.";
+    setLocalizedText(membershipStatus, "Complete your membership application below.");
   } else if (approved) {
-    membershipStatus.textContent = "Your membership is approved. You can create albums and add photos or video links.";
+    setLocalizedText(membershipStatus, "Your membership is approved. You can create albums and add photos or video links.");
   } else if (currentProfile.status === "rejected") {
-    membershipStatus.textContent = "Your membership application was not approved. Contact the association for help.";
+    setLocalizedText(membershipStatus, "Your membership application was not approved. Contact the association for help.");
   } else {
-    membershipStatus.textContent = "Your membership application is awaiting administrator approval.";
+    setLocalizedText(membershipStatus, "Your membership application is awaiting administrator approval.");
   }
 
-  renderCommunityAlbumControls();
+  if (updateAlbumControls) {
+    renderCommunityAlbumControls();
+  }
 }
 
 function showAuthCallbackError() {
@@ -510,8 +566,8 @@ function showAuthCallbackError() {
     setFeedback(
       authMessage,
       description
-        ? `Authentication could not be completed: ${description}`
-        : `Authentication could not be completed (${errorCode}). Try again or request a new password reset email.`,
+        ? localized("Authentication could not be completed: {description}", { description })
+        : localized("Authentication could not be completed ({code}). Try again or request a new password reset email.", { code: errorCode }),
       "error"
     );
   }
@@ -617,7 +673,7 @@ async function loadMembershipState(user) {
     if (loadId === membershipLoadId) {
       membershipLoading = false;
       renderMembershipState();
-      setFeedback(authMessage, `Membership status could not be loaded: ${error.message}`, "error");
+      setFeedback(authMessage, localized("Membership status could not be loaded: {error}", { error: error.message }), "error");
       console.error("Membership status lookup failed:", error);
     }
   }
@@ -632,7 +688,12 @@ function createCommunityMediaFigure(item, albumTitle) {
       .getPublicUrl(item.storage_path);
     const img = document.createElement("img");
     img.src = image.publicUrl;
-    img.alt = item.caption || `Photo from ${albumTitle}`;
+    if (item.caption) {
+      img.alt = item.caption;
+      img.dataset.noTranslate = "";
+    } else {
+      setLocalizedAttribute(img, "alt", "Photo from {album}", { album: albumTitle });
+    }
     img.loading = "lazy";
     figure.append(img);
 
@@ -653,7 +714,17 @@ function createCommunityMediaFigure(item, albumTitle) {
     const frame = document.createElement("iframe");
     frame.className = "community-video-frame";
     frame.src = video.embedUrl;
-    frame.title = item.caption || `${video.provider} video from ${albumTitle}`;
+    if (item.caption) {
+      frame.title = item.caption;
+      frame.dataset.noTranslate = "";
+    } else {
+      setLocalizedAttribute(
+        frame,
+        "title",
+        "{provider} video from {album}",
+        { provider: video.provider, album: albumTitle }
+      );
+    }
     frame.loading = "lazy";
     frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
     frame.allowFullscreen = true;
@@ -664,7 +735,12 @@ function createCommunityMediaFigure(item, albumTitle) {
     link.href = video.sourceUrl;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = item.caption || `Open video on ${video.provider}`;
+    if (item.caption) {
+      link.textContent = item.caption;
+      link.dataset.noTranslate = "";
+    } else {
+      setLocalizedText(link, "Open video on {provider}", { provider: video.provider });
+    }
     figure.append(frame, link);
     return figure;
   }
@@ -674,7 +750,7 @@ function createCommunityMediaFigure(item, albumTitle) {
 
 async function loadCommunityGallery() {
   photoGallery.replaceChildren();
-  photoFeedback.textContent = "Loading community albums…";
+  setLocalizedText(photoFeedback, "Loading community albums…");
 
   try {
     const { data: albums, error: albumsError } = await supabase
@@ -689,7 +765,7 @@ async function loadCommunityGallery() {
     communityAlbums = albums;
     renderCommunityAlbumControls();
     if (albums.length === 0) {
-      photoFeedback.textContent = "No themed albums have been shared yet.";
+      setLocalizedText(photoFeedback, "No themed albums have been shared yet.");
       return;
     }
 
@@ -714,13 +790,22 @@ async function loadCommunityGallery() {
     );
 
     if (publishedAlbums.length === 0) {
-      photoFeedback.textContent = ownDrafts.length > 0
-        ? "Your album draft is not public yet. Add a photo or video to share it."
-        : "No themed albums have been shared yet.";
+      setLocalizedText(
+        photoFeedback,
+        ownDrafts.length > 0
+          ? "Your album draft is not public yet. Add a photo or video to share it."
+          : "No themed albums have been shared yet."
+      );
       return;
     }
 
-    photoFeedback.textContent = `${publishedAlbums.length} themed album${publishedAlbums.length === 1 ? "" : "s"} shared by the community.`;
+    setLocalizedText(
+      photoFeedback,
+      publishedAlbums.length === 1
+        ? "{count} themed album shared by the community."
+        : "{count} themed albums shared by the community.",
+      { count: publishedAlbums.length }
+    );
 
     for (const album of publishedAlbums) {
       const section = document.createElement("section");
@@ -743,7 +828,7 @@ async function loadCommunityGallery() {
       photoGallery.append(section);
     }
   } catch (error) {
-    photoFeedback.textContent = `Community albums could not be loaded: ${error.message}`;
+    setLocalizedText(photoFeedback, "Community albums could not be loaded: {error}", { error: error.message });
     console.error("Community gallery loading failed:", error);
   }
 }
@@ -758,7 +843,7 @@ membershipForm.addEventListener("submit", async (event) => {
   if (currentUser) {
     const submitButton = document.querySelector("#membership-submit");
     submitButton.disabled = true;
-    membershipSubmitLabel.textContent = "Submitting…";
+    setLocalizedText(membershipSubmitLabel, "Submitting…");
     setFeedback(authMessage, "Submitting your membership application…", "info");
 
     try {
@@ -766,7 +851,7 @@ membershipForm.addEventListener("submit", async (event) => {
       renderMembershipState();
       setFeedback(authMessage, "Your application is submitted and awaiting administrator approval.", "success");
     } catch (error) {
-      setFeedback(authMessage, `Your application could not be submitted: ${error.message}`, "error");
+      setFeedback(authMessage, localized("Your application could not be submitted: {error}", { error: error.message }), "error");
       console.error("Membership application submission failed:", error);
     } finally {
       submitButton.disabled = false;
@@ -778,7 +863,7 @@ membershipForm.addEventListener("submit", async (event) => {
   const email = String(form.get("email") ?? "").trim();
   const password = membershipPassword.value;
   submitButton.disabled = true;
-  membershipSubmitLabel.textContent = "Creating account…";
+  setLocalizedText(membershipSubmitLabel, "Creating account…");
   setFeedback(authMessage, "Creating your account…", "info");
 
   try {
@@ -801,8 +886,10 @@ membershipForm.addEventListener("submit", async (event) => {
     } else {
       setFeedback(
         authMessage,
-        `If this is a new account, check ${email} for a confirmation email. After confirming, sign in with your password to submit your application. If you have used this email before, sign in or use the password-reset option instead.`,
-        "info"
+        localized(
+          "If this is a new account, check {email} for a confirmation email. After confirming, sign in with your password to submit your application. If you have used this email before, sign in or use the password-reset option instead.",
+          { email }
+        )
       );
     }
   } catch (error) {
@@ -811,7 +898,7 @@ membershipForm.addEventListener("submit", async (event) => {
   } finally {
     submitButton.disabled = false;
     if (!currentUser) {
-      membershipSubmitLabel.textContent = "Create account";
+      setLocalizedText(membershipSubmitLabel, "Create account");
     }
   }
 });
@@ -821,7 +908,7 @@ loginForm.addEventListener("submit", async (event) => {
   const email = loginEmail.value.trim();
   const password = loginPassword.value;
   loginSubmit.disabled = true;
-  loginSubmitLabel.textContent = "Signing in…";
+  setLocalizedText(loginSubmitLabel, "Signing in…");
   setFeedback(loginMessage, "Signing in…", "info");
 
   try {
@@ -841,7 +928,7 @@ loginForm.addEventListener("submit", async (event) => {
     console.error("Supabase password sign-in failed:", error);
   } finally {
     loginSubmit.disabled = false;
-    loginSubmitLabel.textContent = "Sign in";
+    setLocalizedText(loginSubmitLabel, "Sign in");
   }
 });
 
@@ -866,7 +953,10 @@ passwordResetRequest.addEventListener("click", async () => {
 
     setFeedback(
       loginMessage,
-      `If an account exists for ${email}, password reset instructions will be sent. Check your inbox and spam folder.`,
+      localized(
+        "If an account exists for {email}, password reset instructions will be sent. Check your inbox and spam folder.",
+        { email }
+      ),
       "success"
     );
   } catch (error) {
@@ -903,6 +993,21 @@ passwordResetForm.addEventListener("submit", async (event) => {
 
 showAuthCallbackError();
 
+document.addEventListener("site-language-change", () => {
+  renderMembershipState(false);
+  const memberAlbums = communityAlbums.filter((album) => album.owner_id === currentUser?.id);
+  updateAlbumSelect(photoAlbumSelect, memberAlbums);
+  updateAlbumSelect(videoAlbumSelect, memberAlbums);
+  if (getLanguage() === "hi") {
+    void loadCommunityOverview();
+  } else {
+    communityOverviewLoadId += 1;
+    if (communityOverviewSections.length > 0) {
+      renderCommunityOverview(communityOverviewSections);
+    }
+  }
+});
+
 signOutButton.addEventListener("click", async () => {
   setFeedback(authMessage, "Signing out…", "info");
 
@@ -915,7 +1020,7 @@ signOutButton.addEventListener("click", async () => {
 
     setFeedback(authMessage, "You are signed out.", "success");
   } catch (error) {
-    setFeedback(authMessage, `Sign-out failed: ${error.message}`, "error");
+    setFeedback(authMessage, localized("Sign-out failed: {error}", { error: error.message }), "error");
     console.error("Supabase sign-out failed:", error);
   }
 });
@@ -947,12 +1052,16 @@ communityAlbumForm.addEventListener("submit", async (event) => {
     photoAlbumSelect.value = data.id;
     videoAlbumSelect.value = data.id;
     communityAlbumForm.reset();
-    setFeedback(communityAlbumFeedback, `Album “${data.title}” created. Add photos or video links below.`, "success");
+    setFeedback(
+      communityAlbumFeedback,
+      localized("Album “{title}” created. Add photos or video links below.", { title: data.title }),
+      "success"
+    );
     await loadCommunityGallery();
     photoAlbumSelect.value = data.id;
     videoAlbumSelect.value = data.id;
   } catch (error) {
-    setFeedback(communityAlbumFeedback, `Album could not be created: ${error.message}`, "error");
+    setFeedback(communityAlbumFeedback, localized("Album could not be created: {error}", { error: error.message }), "error");
     console.error("Community album creation failed:", error);
   } finally {
     communityAlbumSubmit.disabled = false;
@@ -976,13 +1085,21 @@ photoForm.addEventListener("submit", async (event) => {
   }
 
   if (files.length === 0 || files.length > PHOTO_BATCH_LIMIT) {
-    setFeedback(photoUploadFeedback, `Choose between 1 and ${PHOTO_BATCH_LIMIT} photos per upload.`, "error");
+    setFeedback(
+      photoUploadFeedback,
+      localized("Choose between 1 and {limit} photos per upload.", { limit: PHOTO_BATCH_LIMIT }),
+      "error"
+    );
     return;
   }
 
   const invalidFile = files.find((file) => !PHOTO_EXTENSIONS.has(file.type) || file.size > PHOTO_LIMIT_BYTES);
   if (invalidFile) {
-    setFeedback(photoUploadFeedback, `${invalidFile.name} is not a JPEG, PNG or WebP image up to 10 MB.`, "error");
+    setFeedback(
+      photoUploadFeedback,
+      localized("{name} is not a JPEG, PNG or WebP image up to 10 MB.", { name: invalidFile.name }),
+      "error"
+    );
     return;
   }
 
@@ -1036,17 +1153,30 @@ photoForm.addEventListener("submit", async (event) => {
     photoAlbumSelect.value = selectedAlbumId;
 
     if (failures.length === 0) {
-      setFeedback(photoUploadFeedback, `${uploadedCount} photo${uploadedCount === 1 ? "" : "s"} added to the album.`, "success");
+      setFeedback(
+        photoUploadFeedback,
+        localized(
+          uploadedCount === 1
+            ? "{count} photo added to the album."
+            : "{count} photos added to the album.",
+          { count: uploadedCount }
+        ),
+        "success"
+      );
     } else {
       setFeedback(
         photoUploadFeedback,
-        `${uploadedCount} of ${files.length} photos uploaded. ${failures.join(" ")}`,
+        localized("{uploaded} of {total} photos uploaded. {failures}", {
+          uploaded: uploadedCount,
+          total: files.length,
+          failures: failures.join(" "),
+        }),
         "error"
       );
       console.error("Some community photos could not be uploaded:", failures);
     }
   } catch (error) {
-    setFeedback(photoUploadFeedback, `Photo upload failed: ${error.message}`, "error");
+    setFeedback(photoUploadFeedback, localized("Photo upload failed: {error}", { error: error.message }), "error");
     console.error("Community photo upload failed:", error);
   } finally {
     photoUploadButton.disabled = false;
@@ -1093,9 +1223,9 @@ communityVideoForm.addEventListener("submit", async (event) => {
     communityVideoForm.reset();
     await loadCommunityGallery();
     videoAlbumSelect.value = albumId;
-    setFeedback(videoFeedback, `Video link added to the album.`, "success");
+    setFeedback(videoFeedback, "Video link added to the album.", "success");
   } catch (error) {
-    setFeedback(videoFeedback, `Video link could not be added: ${error.message}`, "error");
+    setFeedback(videoFeedback, localized("Video link could not be added: {error}", { error: error.message }), "error");
     console.error("Community video link could not be added:", error);
   } finally {
     videoSubmitButton.disabled = false;
@@ -1132,7 +1262,7 @@ try {
 
   await loadMembershipState(data.session?.user ?? null);
 } catch (error) {
-  setFeedback(authMessage, `Member session could not be checked: ${error.message}`, "error");
+  setFeedback(authMessage, localized("Member session could not be checked: {error}", { error: error.message }), "error");
   console.error("Supabase session check failed:", error);
 }
 

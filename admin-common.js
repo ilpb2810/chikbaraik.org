@@ -1,9 +1,11 @@
 import { supabase } from "./supabase-client.js";
+import { localized, setLocalizedText } from "./i18n.js";
 
 export function setFeedback(element, text, state = "info") {
-  element.textContent = text;
+  const { key, values = {} } = typeof text === "string" ? localized(text) : text;
+  setLocalizedText(element, key, values);
   element.dataset.state = state;
-  element.hidden = !text;
+  element.hidden = !key;
 }
 
 export async function requireAdminAccess({
@@ -56,7 +58,7 @@ export async function requireAdminAccess({
     ? user.user_metadata.full_name.trim()
     : "";
   const name = profile?.full_name?.trim() || metadataName || user.email || "administrator";
-  welcomeLabel.textContent = `Hello, ${name}`;
+  setLocalizedText(welcomeLabel, "Hello, {name}", { name });
   accountPanel.hidden = false;
   adminNavigation.hidden = false;
   pageContent.hidden = false;
@@ -75,7 +77,7 @@ export function bindAdminSignOut(button, feedback) {
       }
       window.location.assign("./index.html#members");
     } catch (error) {
-      setFeedback(feedback, `Sign-out failed: ${error.message}`, "error");
+      setFeedback(feedback, localized("Sign-out failed: {error}", { error: error.message }), "error");
       console.error("Administrator sign-out failed:", error);
     } finally {
       button.disabled = false;
