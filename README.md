@@ -16,12 +16,17 @@ community updates, events and contact information.
 - Public themed community albums with member photo uploads and video links
 - Contact information
 
-The current website is implemented as one page with anchor navigation:
+The public site is implemented as one page with anchor navigation, with
+separate static pages for administrator tasks:
 
 - `index.html` contains the page structure and content.
+- `membership-admin.html` contains the administrator application review page.
+- `community-editor.html` contains the community overview editor.
 - `styles.css` contains the visual design and responsive layouts.
-- `supabase.js` connects to Supabase for the database check, Auth and Storage.
+- `supabase-client.js` configures the browser Supabase client.
+- `supabase.js` connects the public page to Supabase Auth, data and Storage.
 - `supabase/migrations/` contains the database and Storage setup migrations.
+- `supabase/functions/notify-membership-admins/` contains the admin email alert.
 
 ## Run locally
 
@@ -50,10 +55,19 @@ rather than directly as a `file://` URL.
 ```text
 chikbaraik.org/
 ├── index.html
+├── membership-admin.html
+├── community-editor.html
 ├── styles.css
+├── supabase-client.js
 ├── supabase.js
+├── admin-common.js
+├── admin-memberships.js
+├── community-editor.js
 ├── serve.ps1
 ├── supabase/
+│   ├── functions/
+│   │   └── notify-membership-admins/
+│   │       └── index.ts
 │   └── migrations/
 │       ├── 20261227064153_create_todos_connection_check.sql
 │       ├── 20261227065004_create_community_photos_bucket.sql
@@ -62,14 +76,15 @@ chikbaraik.org/
 │       ├── 20261227090642_create_community_overview.sql
 │       ├── 20261227203726_create_community_albums.sql
 │       ├── 20261227203802_fix_community_video_insert_policy.sql
-│       └── 20261227205019_hide_empty_community_albums.sql
+│       ├── 20261227205019_hide_empty_community_albums.sql
+│       └── 20261228020000_add_membership_notification_tracking.sql
 └── README.md
 ```
 
 ## Supabase configuration
 
 This is a plain static site, so it has no build process to load `.env` files.
-The project URL and publishable key are configured in `supabase.js`. A
+The project URL and publishable key are configured in `supabase-client.js`. A
 publishable key is intended for browser use; never put a Supabase secret or
 service-role key in client-side code. Protect data with Row Level Security.
 
@@ -99,8 +114,21 @@ Members register with a name, email, password, phone, village/town, district,
 state and an optional note. If email confirmation is enabled in Supabase Auth,
 they must confirm their address, then sign in with their email and password.
 Their application is saved as `pending`; pending and rejected accounts cannot
-upload. An administrator can approve or reject applications in the site's
-Membership applications panel.
+upload. An administrator can approve or reject applications at
+`membership-admin.html`. The community overview can be edited at
+`community-editor.html`. Both pages require a signed-in account in
+`public.membership_admins`; the public header displays a greeting and admin
+links after the session is verified.
+
+Administrator email alerts are temporarily disabled while Resend is being
+configured. With email confirmation enabled, an application is created after
+the member confirms their email and signs in. The local
+`notify-membership-admins` Edge Function and
+`20261228020000_add_membership_notification_tracking.sql` are prepared for
+later setup; neither is deployed. To enable alerts later, verify a sender with
+Resend, add `RESEND_API_KEY` and `RESEND_FROM_EMAIL` as Supabase Function
+secrets, and deploy the function and migration. Never put the Resend key in
+browser code or commit it to this repository.
 
 Existing accounts created with email links may not have a password yet. On the
 sign-in form, enter the account email and choose **Forgot or need to set your
@@ -119,8 +147,8 @@ where lower(email) = lower('admin@example.org')
 on conflict do nothing;
 ```
 
-Only a project administrator can bootstrap other site administrators. The
-site's admin panel and approval actions are also protected by database RLS.
+Only a project administrator can bootstrap other site administrators. Admin
+pages and approval actions are protected by database RLS.
 Email confirmation and password reset links redirect to the production site:
 `https://ilpb2810.github.io/chikbaraik.org/`. Add
 `https://ilpb2810.github.io/chikbaraik.org/**` to
@@ -135,9 +163,8 @@ before opening self-registration broadly.
 
 The community overview is loaded from `public.community_overview_sections`.
 Anyone can read it; only users in `public.membership_admins` can edit its
-headings, text and HTTPS source links. Sign in as an administrator and use the
-Community overview editor below the membership applications. Saved edits are
-published immediately. Apply
+headings, text and HTTPS source links. Sign in as an administrator and open
+`community-editor.html`. Saved edits are published immediately. Apply
 `supabase/migrations/20261227090642_create_community_overview.sql` only after
 the membership approval migration has created `public.membership_admins`.
 
@@ -152,9 +179,11 @@ npx supabase migration repair 20261227071000 --status applied --remote
 
 Do not apply those migrations again; their tables and policies already exist.
 The gallery migrations are recorded remotely as versions `20261227203726`,
-`20261227203802` and `20261227205019`.
+`20261227203802` and `20261227205019`. The email-notification migration and
+Edge Function are local only; they are not active in the hosted project yet.
 
-An Edge Function is not included yet; its purpose is still to be defined.
+Deploy the notification migration and Edge Function only after the Resend
+secrets are configured and the hosted changes are approved.
 
 Association contact details are fetched from the public, read-only
 `public.site_contact` table. The site displays only populated values. Manage

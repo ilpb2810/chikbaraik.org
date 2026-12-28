@@ -1,8 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { AUTH_REDIRECT_URL, supabase } from "./supabase-client.js";
 
-const SUPABASE_URL = "https://rodmeajkvmzqgklatmwv.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_716iRxDLs4XjMEhcmmZL0Q_4E0lU5iP";
-const AUTH_REDIRECT_URL = "https://ilpb2810.github.io/chikbaraik.org/";
 const PHOTO_BUCKET = "community-photos";
 const PHOTO_LIMIT_BYTES = 10 * 1024 * 1024;
 const PHOTO_BATCH_LIMIT = 20;
@@ -11,8 +8,6 @@ const PHOTO_EXTENSIONS = new Map([
   ["image/png", "png"],
   ["image/webp", "webp"],
 ]);
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
 const card = document.querySelector(".supabase-status-card");
 const status = document.querySelector("#supabase-status");
 const message = document.querySelector("#supabase-message");
@@ -34,6 +29,10 @@ const newPassword = document.querySelector("#member-new-password");
 const passwordUpdateButton = document.querySelector("#member-password-update");
 const authMessage = document.querySelector("#member-auth-message");
 const loginMessage = document.querySelector("#member-login-message");
+const headerAccount = document.querySelector("#header-account");
+const headerWelcome = document.querySelector("#header-welcome");
+const headerMembershipAdmin = document.querySelector("#header-membership-admin");
+const headerCommunityEditor = document.querySelector("#header-community-editor");
 const memberSession = document.querySelector("#member-session");
 const memberEmail = document.querySelector("#member-email-address");
 const membershipStatus = document.querySelector("#membership-status");
@@ -56,17 +55,12 @@ const videoUrlInput = document.querySelector("#community-video-url");
 const videoCaptionInput = document.querySelector("#community-video-caption");
 const videoSubmitButton = document.querySelector("#community-video-submit");
 const videoFeedback = document.querySelector("#community-video-feedback");
-const adminPanel = document.querySelector("#membership-admin-panel");
-const adminMessage = document.querySelector("#membership-admin-message");
-const applicationsList = document.querySelector("#membership-applications");
 const contactStatus = document.querySelector("#contact-status");
 const contactDetails = document.querySelector("#contact-details");
 const communityOverviewStatus = document.querySelector("#community-overview-status");
 const communityOverviewHeading = document.querySelector("#community-overview-heading");
 const communityOverviewIntro = document.querySelector("#community-overview-intro");
 const communityOverviewTopics = document.querySelector("#community-overview-topics");
-const communityOverviewAdminMessage = document.querySelector("#community-overview-admin-message");
-const communityOverviewEditor = document.querySelector("#community-overview-editor");
 let currentUser = null;
 let currentProfile = null;
 let isAdmin = false;
@@ -331,165 +325,6 @@ async function loadCommunityOverview() {
   }
 }
 
-function createCommunityOverviewEditor(section, index) {
-  const form = document.createElement("form");
-  const titleLabel = document.createElement("label");
-  const titleInput = document.createElement("input");
-  const bodyLabel = document.createElement("label");
-  const bodyInput = document.createElement("textarea");
-  const sourcesLabel = document.createElement("label");
-  const sourcesInput = document.createElement("textarea");
-  const saveButton = document.createElement("button");
-  const feedback = document.createElement("p");
-  const titleId = `community-overview-title-${index}`;
-  const bodyId = `community-overview-body-${index}`;
-  const sourcesId = `community-overview-sources-${index}`;
-
-  form.className = "community-overview-editor-form";
-  titleLabel.htmlFor = titleId;
-  titleLabel.textContent = "Section heading";
-  titleInput.id = titleId;
-  titleInput.className = "community-overview-editor-input";
-  titleInput.required = true;
-  titleInput.maxLength = 120;
-  titleInput.value = section.title;
-
-  bodyLabel.htmlFor = bodyId;
-  bodyLabel.textContent = "Section text";
-  bodyInput.id = bodyId;
-  bodyInput.className = "community-overview-editor-input";
-  bodyInput.rows = 5;
-  bodyInput.required = true;
-  bodyInput.value = section.body;
-
-  sourcesLabel.htmlFor = sourcesId;
-  sourcesLabel.textContent = "Source URLs (one HTTPS URL per line)";
-  sourcesInput.id = sourcesId;
-  sourcesInput.className = "community-overview-editor-input";
-  sourcesInput.rows = 2;
-  sourcesInput.value = Array.isArray(section.source_urls) ? section.source_urls.join("\n") : "";
-
-  saveButton.className = "button button-primary";
-  saveButton.type = "submit";
-  saveButton.textContent = "Save section";
-  feedback.className = "member-feedback";
-  feedback.setAttribute("role", "status");
-  feedback.setAttribute("aria-live", "polite");
-  feedback.hidden = true;
-
-  form.append(
-    titleLabel,
-    titleInput,
-    bodyLabel,
-    bodyInput,
-    sourcesLabel,
-    sourcesInput,
-    saveButton,
-    feedback
-  );
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const title = titleInput.value.trim();
-    const body = bodyInput.value.trim();
-    const sourceUrls = sourcesInput.value
-      .split(/\r?\n/)
-      .map((value) => value.trim())
-      .filter(Boolean);
-
-    if (!title || !body) {
-      setFeedback(feedback, "Enter both a heading and section text.", "error");
-      return;
-    }
-
-    for (const value of sourceUrls) {
-      try {
-        if (new URL(value).protocol !== "https:") {
-          setFeedback(feedback, "Source links must use HTTPS.", "error");
-          return;
-        }
-      } catch {
-        setFeedback(feedback, "Enter valid HTTPS URLs for sources.", "error");
-        return;
-      }
-    }
-
-    saveButton.disabled = true;
-    saveButton.textContent = "Saving…";
-    setFeedback(feedback, "Saving this section…", "info");
-
-    try {
-      const { data, error } = await supabase
-        .from("community_overview_sections")
-        .update({ title, body, source_urls: sourceUrls })
-        .eq("section_key", section.section_key)
-        .select("section_key, title, body, source_urls, display_order, updated_at")
-        .maybeSingle();
-
-      if (error) {
-        throw error;
-      }
-      if (!data) {
-        throw new Error("This section could not be found. Reload the page and try again.");
-      }
-
-      section.title = data.title;
-      section.body = data.body;
-      section.source_urls = data.source_urls;
-      section.updated_at = data.updated_at;
-      const sectionIndex = communityOverviewSections.findIndex(
-        (overviewSection) => overviewSection.section_key === section.section_key
-      );
-      if (sectionIndex >= 0) {
-        communityOverviewSections[sectionIndex] = data;
-      }
-      renderCommunityOverview(communityOverviewSections);
-      setFeedback(feedback, "Saved. This section is now public.", "success");
-      setFeedback(communityOverviewAdminMessage, "Overview changes are saved and published.", "success");
-    } catch (error) {
-      setFeedback(feedback, `This section could not be saved: ${error.message}`, "error");
-      console.error("Community overview section could not be saved:", error);
-    } finally {
-      saveButton.disabled = false;
-      saveButton.textContent = "Save section";
-    }
-  });
-
-  return form;
-}
-
-async function loadCommunityOverviewEditor() {
-  communityOverviewEditor.replaceChildren();
-  setFeedback(communityOverviewAdminMessage, "Loading overview sections…", "info");
-
-  try {
-    const { data, error } = await supabase
-      .from("community_overview_sections")
-      .select("section_key, title, body, source_urls, display_order, updated_at")
-      .order("display_order", { ascending: true });
-
-    if (error) {
-      throw error;
-    }
-
-    if (data.length === 0) {
-      communityOverviewSections = [];
-      setFeedback(communityOverviewAdminMessage, "No overview sections are available to edit.", "info");
-      return;
-    }
-
-    communityOverviewSections = data;
-    renderCommunityOverview(communityOverviewSections);
-    data.forEach((section, index) => {
-      communityOverviewEditor.append(createCommunityOverviewEditor(section, index));
-    });
-    setFeedback(communityOverviewAdminMessage, "Edit a section and save it to publish the changes.", "info");
-  } catch (error) {
-    setFeedback(communityOverviewAdminMessage, `Overview sections could not be loaded: ${error.message}`, "error");
-    console.error("Community overview editor could not be loaded:", error);
-  }
-}
-
 function updateAlbumSelect(select, albums) {
   const previousValue = select.value;
   const placeholder = document.createElement("option");
@@ -620,6 +455,13 @@ function parseCommunityVideoLink(value) {
 function renderMembershipState() {
   const signedIn = Boolean(currentUser);
   const approved = currentProfile?.status === "approved";
+  const metadataName = typeof currentUser?.user_metadata?.full_name === "string"
+    ? currentUser.user_metadata.full_name.trim()
+    : "";
+  const greetingName = currentProfile?.full_name?.trim()
+    || metadataName
+    || currentUser?.email
+    || "member";
 
   membershipForm.hidden = membershipLoading || Boolean(currentProfile);
   membershipEmail.disabled = signedIn;
@@ -633,7 +475,10 @@ function renderMembershipState() {
   passwordResetForm.hidden = !isPasswordRecovery;
   memberSession.hidden = !signedIn || isPasswordRecovery;
   memberEmail.textContent = currentUser?.email ?? "";
-  adminPanel.hidden = !isAdmin;
+  headerAccount.hidden = !signedIn || isPasswordRecovery;
+  headerWelcome.textContent = signedIn ? `Hello, ${greetingName}` : "";
+  headerMembershipAdmin.hidden = !signedIn || !isAdmin;
+  headerCommunityEditor.hidden = !signedIn || !isAdmin;
 
   if (!signedIn) {
     membershipStatus.textContent = "";
@@ -768,12 +613,6 @@ async function loadMembershipState(user) {
     renderMembershipState();
     setFeedback(authMessage, "");
 
-    if (isAdmin) {
-      await Promise.all([
-        loadMembershipApplications(),
-        loadCommunityOverviewEditor(),
-      ]);
-    }
   } catch (error) {
     if (loadId === membershipLoadId) {
       membershipLoading = false;
@@ -781,106 +620,6 @@ async function loadMembershipState(user) {
       setFeedback(authMessage, `Membership status could not be loaded: ${error.message}`, "error");
       console.error("Membership status lookup failed:", error);
     }
-  }
-}
-
-function addApplicationDetail(container, label, value) {
-  if (!value) {
-    return;
-  }
-
-  const paragraph = document.createElement("p");
-  paragraph.textContent = `${label}: ${value}`;
-  container.append(paragraph);
-}
-
-async function updateApplicationStatus(userId, status) {
-  adminMessage.textContent = "Updating membership…";
-
-  try {
-    const { data, error } = await supabase
-      .from("membership_profiles")
-      .update({ status })
-      .eq("user_id", userId)
-      .eq("status", "pending")
-      .select("user_id")
-      .maybeSingle();
-
-    if (error) {
-      throw error;
-    }
-    if (!data) {
-      throw new Error("This application is no longer pending. Refresh the list.");
-    }
-
-    await loadMembershipApplications();
-  } catch (error) {
-    adminMessage.textContent = `Membership could not be updated: ${error.message}`;
-    console.error("Membership approval update failed:", error);
-  }
-}
-
-async function loadMembershipApplications() {
-  applicationsList.replaceChildren();
-  adminMessage.textContent = "Loading pending applications…";
-
-  try {
-    const { data, error } = await supabase
-      .from("membership_profiles")
-      .select("user_id, email, full_name, phone, village, district, state, membership_note, created_at")
-      .eq("status", "pending")
-      .order("created_at", { ascending: true });
-
-    if (error) {
-      throw error;
-    }
-    if (data.length === 0) {
-      adminMessage.textContent = "There are no pending applications.";
-      return;
-    }
-
-    adminMessage.textContent = `${data.length} application${data.length === 1 ? "" : "s"} awaiting review.`;
-
-    for (const application of data) {
-      const item = document.createElement("li");
-      const details = document.createElement("div");
-      const title = document.createElement("h4");
-      const actions = document.createElement("div");
-      const approveButton = document.createElement("button");
-      const rejectButton = document.createElement("button");
-
-      item.className = "membership-application";
-      title.textContent = application.full_name;
-      details.append(title);
-      addApplicationDetail(details, "Email", application.email);
-      addApplicationDetail(details, "Phone", application.phone);
-      addApplicationDetail(details, "Village / town", application.village);
-      addApplicationDetail(details, "District", application.district);
-      addApplicationDetail(details, "State", application.state);
-      addApplicationDetail(details, "Note", application.membership_note);
-
-      actions.className = "membership-application-actions";
-      approveButton.className = "button button-primary";
-      approveButton.type = "button";
-      approveButton.textContent = "Approve";
-      approveButton.addEventListener("click", () => {
-        void updateApplicationStatus(application.user_id, "approved");
-      });
-
-      rejectButton.className = "button button-outline";
-      rejectButton.type = "button";
-      rejectButton.textContent = "Reject";
-      rejectButton.addEventListener("click", () => {
-        void updateApplicationStatus(application.user_id, "rejected");
-      });
-
-      actions.append(approveButton, rejectButton);
-      item.append(details, actions);
-      applicationsList.append(item);
-    }
-  } catch (error) {
-    adminMessage.textContent = `Applications could not be loaded: ${error.message}`;
-    console.error("Membership applications could not be loaded:", error);
   }
 }
 

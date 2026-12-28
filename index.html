@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=community-albums-1">
+    <link rel="stylesheet" href="styles.css?v=admin-pages-1">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -30,6 +30,11 @@
           <a href="#events">Events</a>
           <a class="nav-cta" href="#contact">Get in touch <span aria-hidden="true">↗</span></a>
         </nav>
+        <div class="header-account" id="header-account" hidden>
+          <span class="header-welcome" id="header-welcome"></span>
+          <a id="header-membership-admin" href="./membership-admin.html" hidden>Review applications</a>
+          <a id="header-community-editor" href="./community-editor.html" hidden>Edit community information</a>
+        </div>
       </div>
     </header>
 
@@ -383,25 +388,6 @@
               <div class="photo-gallery" id="photo-gallery" aria-live="polite"></div>
             </section>
           </div>
-          <section class="admin-panel" id="membership-admin-panel" aria-labelledby="membership-admin-title" hidden>
-            <span class="tag">Administrator</span>
-            <h3 id="membership-admin-title">Membership applications</h3>
-            <p class="member-feedback" id="membership-admin-message" role="status" aria-live="polite">
-              Applications are visible only to approved administrators.
-            </p>
-            <ul class="membership-applications" id="membership-applications"></ul>
-            <section class="community-overview-admin" aria-labelledby="community-overview-admin-title">
-              <span class="tag">Site content</span>
-              <h3 id="community-overview-admin-title">Community overview</h3>
-              <p class="member-feedback">
-                Edit the public overview. Changes are published immediately after saving.
-              </p>
-              <p class="member-feedback" id="community-overview-admin-message" role="status" aria-live="polite">
-                Loading overview sections…
-              </p>
-              <div class="community-overview-editor" id="community-overview-editor"></div>
-            </section>
-          </section>
         </div>
       </section>
 
@@ -446,6 +432,6 @@
         <span>New Delhi, India</span>
       </div>
     </footer>
-    <script type="module" src="supabase.js?v=community-albums-1"></script>
+    <script type="module" src="supabase.js?v=admin-pages-1"></script>
   </body>
 </html>

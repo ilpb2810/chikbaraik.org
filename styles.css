@@ -81,6 +81,36 @@ a:focus-visible {
 .header-inner {
   min-height: 88px;
   justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.header-account {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  padding-bottom: 12px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.header-account a {
+  color: var(--green);
+}
+
+.header-account[hidden],
+.header-account [hidden],
+.admin-navigation[hidden],
+.admin-page-content[hidden],
+.admin-login-link[hidden] {
+  display: none;
+}
+
+.admin-navigation {
+  display: flex;
+  gap: inherit;
 }
 
 .brand {
@@ -1556,6 +1586,35 @@ h2 {
   background: #f3f1e9;
 }
 
+.admin-page-main {
+  min-height: 58vh;
+  padding-block: 64px 88px;
+}
+
+.admin-page-title {
+  max-width: 900px;
+  font-size: clamp(40px, 5vw, 62px);
+  line-height: 1.1;
+}
+
+.admin-page-intro {
+  max-width: 720px;
+  margin: 18px 0 24px;
+  color: var(--ink-soft);
+}
+
+.admin-page-intro .text-link {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--green);
+  font-weight: 700;
+}
+
+.admin-page-content > h2 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
 .admin-panel h3 {
   margin: 9px 0;
   font-family: var(--serif);
@@ -1827,9 +1886,22 @@ h2 {
 
   .main-nav {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 10px;
     font-size: 10px;
+  }
+
+  .admin-navigation {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .header-account {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding-bottom: 0;
   }
 
   .nav-cta {
@@ -2082,6 +2154,18 @@ h2 {
 
   .membership-application {
     grid-template-columns: 1fr;
+  }
+
+  .admin-panel {
+    padding: 18px;
+  }
+
+  .admin-page-main {
+    padding-block: 46px 64px;
+  }
+
+  .admin-page-title {
+    font-size: clamp(38px, 11vw, 54px);
   }
 
   .calendar-icon {
